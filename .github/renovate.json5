@@ -31,7 +31,7 @@
       "allowedVersions": "<2.5"
     },
     {
-      "description": "Eve 0.72+ changes dynamic configuration, streaming and persisted session events",
+      "description": "New Eve versions require a client and persisted session migration",
       "matchPackageNames": ["eve"],
       "allowedVersions": "<0.72"
     },

@@ -164,7 +164,7 @@ history that only the model page reads.
 
 The root and `eve/package.json` must pin the same Eve version. The service
 launcher runs the root installation, so checking only the agent manifest does
-not validate a runtime upgrade. Eve 0.72 and later change dynamic configuration,
+not validate a runtime upgrade. Upgrading to Eve 0.91 changes dynamic configuration,
 the client stream API, and persisted session events; migrate those contracts and
 recovery tests together before lifting the Renovate constraint. TanStack AI and
 its OpenAI adapter also stay on the implemented API until migrated together.
