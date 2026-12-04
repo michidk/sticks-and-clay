@@ -8,17 +8,24 @@ GLBs. A network-restricted MCP server exposes the workshop to external agents.
 
 ## Sources of truth
 
-- Product overview, setup, and entry points: `README.md`
-- Services, deployment, persistence, and verification: `docs/development.md`
-- MCP tools, network restriction, and deployment: `docs/mcp.md`
-- Asset identity, versions, board stages, and terminology: `docs/asset-lifecycle.md`
-- Generation passes, reviews, and recovery: `docs/quality-pipeline.md`
-- AI roles, providers, accounting, and durable execution: `docs/ai-architecture.md`
-- Materials, sprites, imports, and source bundles: `docs/asset-workshop.md`
-- GLB cleanup and analysis: `docs/model-processing.md`; viewer: `docs/model-viewer.md`
-- Authored prompts and attribution: `prompts/README.md`
-- Visual and interaction rules: `design.md`
+- Product overview, setup, and entry points: [README.md](README.md)
+- Services, deployment, persistence, and verification: [development guide](docs/development.md)
+- MCP tools, network restriction, and deployment: [MCP guide](docs/mcp.md)
+- Asset identity, versions, board stages, and terminology: [asset lifecycle](docs/asset-lifecycle.md)
+- Generation passes, reviews, and recovery: [quality pipeline](docs/quality-pipeline.md)
+- AI roles, providers, accounting, and durable execution: [AI architecture](docs/ai-architecture.md)
+- Materials, sprites, imports, and source bundles: [asset workshop](docs/asset-workshop.md)
+- GLB cleanup and analysis: [model processing](docs/model-processing.md)
+- Viewer behavior and component options: [model viewer](docs/model-viewer.md)
+- Authored prompts and attribution: [prompt guide](prompts/README.md)
+- Visual and interaction rules: [design guide](design.md)
+- Editable desktop and phone layouts, tokens, and capture tools: [OpenPencil workspace](design/README.md)
+- Icon references and silhouette exploration: [icon workflow research](docs/icon-workflow-research.md)
 - Database schema: `src/db/schema.ts`
+
+Keep the README focused on people evaluating, installing, and using the workshop.
+Keep agent instructions, architecture references, design conventions, and code
+navigation in this guide and the linked technical documents.
 
 Do not duplicate configuration tables, tool lists, or deployment steps here.
 Update the source-of-truth document together with the behavior it describes.
