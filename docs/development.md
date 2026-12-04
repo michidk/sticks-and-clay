@@ -159,25 +159,3 @@ the explicit download buttons use the original (`fileUrl`). Use `AssetImage`, or
 `src/components/image-previews.test.ts` fails on an `<img>` given an original URL. Images of at most 256 px (pixel art) are enlarged by the server with nearest-neighbour scaling to the largest whole multiple that fits the requested width (a 16 px sprite becomes 640 px for `?w=640`) and compressed losslessly, so every cell is a sharp square wherever the image is used; `AssetImage` also takes `pixelated`, which keeps cells sharp when the browser scales a thumbnail to a layout size that is not a whole multiple. Two views deliberately keep the
 original: the sprite player (it animates exact pixels) and textures loaded into the 3D viewer. The project overview polls `?summary=true&versions=false`, which leaves out the per-version
 history that only the model page reads.
-
-## Dependency compatibility
-
-The root and `eve/package.json` must pin the same Eve version. The service
-launcher runs the root installation, so checking only the agent manifest does
-not validate a runtime upgrade. Eve 0.72 and later change dynamic configuration,
-the client stream API, and persisted session events; migrate those contracts and
-recovery tests together before lifting the Renovate constraint. TanStack AI and
-its OpenAI adapter also stay on the implemented API until migrated together.
-
-Python stays at 3.11 in both CI and the Debian bookworm runtime. NumPy stays below
-2.5 until both environments move to Python 3.12 or later. CadQuery 2.8 requires
-OCP below 8, and the OCP wheel pins VTK to 9.6.2. Update that dependency group
-only when the upstream requirements permit a compatible combination.
-
-The design capture toolkit stays on OpenPencil 0.16 until its scene graph, text
-lengths, and rendering imports are migrated together. Run `bun run typecheck`
-inside `design/` when changing those dependencies.
-
-PostgreSQL stays on major version 17. A newer image cannot upgrade the existing
-`data/postgres` directory; plan and validate a data migration before lifting
-that constraint. Renovate still proposes compatible patch and minor updates.

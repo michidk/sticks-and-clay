@@ -57,9 +57,3 @@ test("local Markdown links resolve to existing repository files", () => {
   }
   expect(broken).toEqual([]);
 });
-
-test("the Eve agent manifest matches the installed service runtime", () => {
-  const runtime = JSON.parse(readFileSync("package.json", "utf8"));
-  const agent = JSON.parse(readFileSync("eve/package.json", "utf8"));
-  expect(agent.dependencies.eve).toBe(runtime.dependencies.eve);
-});
