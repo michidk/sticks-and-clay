@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 ARG BLENDER_VERSION=4.5.4
 ARG BLENDER_SHA256=2e6ef8e99fc36327270429ddc8e7bad2859dd878a5a137d2e0bf0f02f6792505
-RUN curl --fail --location --retry 3 \
+RUN curl --fail --location --retry 3 --retry-all-errors \
     "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
     -o /tmp/blender.tar.xz \
     && echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum --check \
