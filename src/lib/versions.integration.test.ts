@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client";
 import { projects, runs } from "../db/schema";
-import { DATA, getStorage } from "./storage.server";
+import { DATA, getStorage, readStoredFile } from "./storage.server";
 import { archiveVersion, archivePhotography } from "./versions.server";
 import { createHash } from "node:crypto";
 import { REVIEW_VIEWS } from "./photo-views";
@@ -99,7 +99,9 @@ integration(
       );
       const first = await archiveVersion(runId, directory, false);
       expect(first.script).toBe(`versions/${runId}/asset.py`);
-      expect(await getStorage().exists(first.sourceBundle!)).toBe(true);
+      // Local storage rebuilds the bundle from the immutable archive instead of storing a second copy.
+      expect(await getStorage().exists(first.sourceBundle!)).toBe(false);
+      const bundle = Buffer.from(await (await readStoredFile(first.sourceBundle!)).arrayBuffer());
       const buildManifest = JSON.parse(
         await readFile(resolve(DATA, first.buildManifest!), "utf8"),
       );
@@ -119,7 +121,7 @@ integration(
             .digest("hex"),
         );
         expect(
-          (await readFile(resolve(DATA, first.sourceBundle!))).includes(
+          bundle.includes(
             Buffer.from(name),
           ),
         ).toBe(true);

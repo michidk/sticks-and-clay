@@ -1,4 +1,6 @@
-import { getStorage, localStorage } from "./storage/index.server";
+import { resolve } from "node:path";
+import { DATA, getStorage, localStorage } from "./storage/index.server";
+import { versionSourceBundle } from "./source-bundle.server";
 import { fileMimeType } from "./storage/path";
 import { validateImageFile } from "./image-file";
 export { DATA, getStorage } from "./storage/index.server";
@@ -8,9 +10,18 @@ export async function filePath(key: string) {
   return localStorage.localPath(key);
 }
 
+const versionBundle = /^versions\/[0-9a-f-]+\/source-bundle\.zip$/;
+
+async function readLocalFile(key: string) {
+  return localStorage.download(key).catch((error) => {
+    if (error.code !== "ENOENT" || !versionBundle.test(key)) throw error;
+    return versionSourceBundle(resolve(DATA, key, ".."));
+  });
+}
+
 export async function readStoredFile(key: string): Promise<Blob> {
   const storage = getStorage();
-  if (storage === localStorage) return storage.download(key);
+  if (storage === localStorage) return readLocalFile(key);
   try {
     return await storage.download(key);
   } catch (error) {
@@ -20,7 +31,7 @@ export async function readStoredFile(key: string): Promise<Blob> {
         ?.httpStatusCode !== 404
     )
       throw error;
-    return localStorage.download(key);
+    return readLocalFile(key);
   }
 }
 

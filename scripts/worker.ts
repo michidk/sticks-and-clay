@@ -13,6 +13,7 @@ import { adoptLegacyJobs } from "../src/lib/legacy-recovery.server";
 import { jobContext } from "../src/lib/checkpoint.server";
 import { loadRuntimeSettings } from "../src/lib/runtime-settings.server";
 import { laneCanClaim, writeWorkerHeartbeat } from "../src/lib/worker-control.server";
+import { pruneStorage } from "../src/lib/storage-gc.server";
 // One coordinator with bounded parallel model workers. Advisory lock survives connection pooling via reserved connection.
 const lock = await sql.reserve();
 const [acquired] = await lock`select pg_try_advisory_lock(91340851) as ok`;
@@ -119,6 +120,16 @@ async function lane(laneIndex: number) {
   }
 }
 console.log("Asset Studio worker ready");
+async function pruneDaily() {
+  try {
+    console.log("Storage cleanup", JSON.stringify(await pruneStorage({ apply: true })));
+  } catch (error) {
+    console.error("Storage cleanup failed", String(error));
+  }
+}
+// unref: cleanup timers must not keep a stopping worker alive.
+setTimeout(() => void pruneDaily(), 10 * 60_000).unref();
+setInterval(() => void pruneDaily(), 24 * 60 * 60_000).unref();
 await Promise.all(Array.from({ length: 4 }, (_, index) => lane(index)));
 clearInterval(heartbeatTimer);
 await heartbeat();

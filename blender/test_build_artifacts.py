@@ -29,6 +29,15 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(json.loads((output/'output-current.json').read_text()),new)
             self.assertEqual(new['receiptSha256'],hashlib.sha256((output/new['directory']/'build-receipt.json').read_bytes()).hexdigest())
 
+    def test_generation_takes_over_candidate_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp);output=root/'output'
+            candidate=self.candidate(root,'old')
+            record=self.publish(candidate,output)
+            self.assertEqual((candidate/'asset.glb').stat().st_ino,(output/record['directory']/'asset.glb').stat().st_ino)
+            # Workspace aliases stay independent copies because agents may rewrite them in place.
+            self.assertNotEqual((output/'asset.glb').stat().st_ino,(output/record['directory']/'asset.glb').stat().st_ino)
+
     def test_failed_commit_rolls_back_every_alias_and_pointer(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp);output=root/'output'

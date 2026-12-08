@@ -1,6 +1,7 @@
 """Receipt and candidate publication helpers, independent of Blender and services."""
 import hashlib
 import json
+import os
 import pathlib
 import shutil
 import struct
@@ -33,6 +34,11 @@ def committed_directory(directory):
     if hashlib.sha256((generation/'build-receipt.json').read_bytes()).hexdigest()!=record['receiptSha256']:
         raise ValueError('Committed build receipt changed')
     return generation
+
+def _link(source, destination):
+    # Every caller deletes its candidate after publishing, so the generation can take over its files.
+    try:os.link(source,destination)
+    except OSError:shutil.copy2(source,destination)
 
 def _mirror(source, destination, names):
     for name in names:
@@ -80,7 +86,7 @@ def publish_workspace(candidate, destination, names):
             elif origin.exists():shutil.copyfile(origin,backup/name)
         previous={'directory':backup.relative_to(destination).as_posix(),'members':members}
     generation=store/uuid.uuid4().hex
-    shutil.copytree(candidate,generation)
+    shutil.copytree(candidate,generation,copy_function=_link)
     record={'version':1,'directory':generation.relative_to(destination).as_posix(),'members':list(names),
             'receiptSha256':hashlib.sha256((generation/'build-receipt.json').read_bytes()).hexdigest()}
     atomic_json(destination/'publication-pending.json',{'members':members,'previous':previous})

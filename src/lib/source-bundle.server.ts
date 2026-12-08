@@ -1,4 +1,5 @@
-import { readdir, lstat, rename, rm } from "node:fs/promises";
+import { readdir, lstat, readFile, rename, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createReadStream, createWriteStream } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
@@ -194,6 +195,25 @@ export async function writeSourceZip(
       createWriteStream(temporary, { flags: "wx" }),
     );
     await rename(temporary, destination);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+/** Archived versions are immutable, so their bundle is rebuilt byte-identically instead of stored twice. */
+export async function writeVersionSourceBundle(directory: string, destination: string) {
+  const manifest = await readFile(resolve(directory, "build-manifest.json"));
+  await writeSourceZip(destination, [
+    ...(await bundleFiles(directory)),
+    { name: "build-manifest.json", bytes: manifest },
+  ]);
+}
+
+export async function versionSourceBundle(directory: string) {
+  const temporary = resolve(tmpdir(), `source-bundle-${randomUUID()}.zip`);
+  try {
+    await writeVersionSourceBundle(directory, temporary);
+    return new Blob([await readFile(temporary)], { type: "application/zip" });
   } finally {
     await rm(temporary, { force: true });
   }

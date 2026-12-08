@@ -34,12 +34,19 @@ async function storageHealth() {
   try {
     const objects = await getStorage().listObjects();
     const usedBytes = objects.reduce((total, object) => total + object.sizeBytes, 0);
+    // shortcut: hard-linked archive files count once per link, so totals overstate disk use; dedupe by inode if that misleads.
+    const bytesByFolder: Record<string, number> = {};
+    for (const object of objects) {
+      const folder = object.path.split("/")[0]!;
+      bytesByFolder[folder] = (bytesByFolder[folder] ?? 0) + object.sizeBytes;
+    }
     const disk = provider === "local" ? await statfs(DATA) : null;
     return {
       status: "healthy" as const,
       provider,
       objectCount: objects.length,
       usedBytes,
+      bytesByFolder,
       availableBytes: disk ? disk.bavail * disk.bsize : null,
     };
   } catch {
@@ -48,6 +55,7 @@ async function storageHealth() {
       provider,
       objectCount: null,
       usedBytes: null,
+      bytesByFolder: null,
       availableBytes: null,
     };
   }

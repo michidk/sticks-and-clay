@@ -2,6 +2,7 @@ import { committedDirectory } from "../modules/asset-builds/publication.server";
 import {
   copyFile,
   cp,
+  link,
   mkdir,
   readFile,
   rename,
@@ -16,12 +17,14 @@ import { runs } from "../db/schema";
 import { cleanupGlb } from "../modules/glb/cleanup";
 import { handoverGlb } from "../modules/glb/handover";
 import { DATA, publishFiles } from "./storage.server";
+import { getStorage, localStorage } from "./storage/index.server";
 import { writeSourceZip, bundleFiles } from "./source-bundle.server";
 import { measureStyle } from "./asset-style";
 import {
   archivedModelSchema,
   archivedPhotographySchema,
 } from "./model-artifacts";
+
 
 export async function archiveVersion(
   runId: string,
@@ -33,19 +36,23 @@ export async function archiveVersion(
   const result = run.result as Record<string, unknown>;
   if (result?.artifacts) return archivedModelSchema.parse(result.artifacts);
   const inputDirectory = await committedDirectory(resolve(DATA, directory));
+  // A committed generation is never rewritten, so its files can be hard-linked; a legacy workspace root can change.
+  const linkOrCopy = inputDirectory === resolve(DATA, directory)
+    ? copyFile
+    : (from: string, to: string) => link(from, to).catch(() => copyFile(from, to));
   const destination = `versions/${runId}`;
   const temporary = resolve(DATA, `versions/.${runId}-${crypto.randomUUID()}`);
   await mkdir(temporary, { recursive: true });
   const textures: { key: string; name: string; kind: string }[] = [];
   try {
+    // asset.glb and metrics.json are rewritten below, so they must be real copies.
+    for (const file of ["asset.glb", "metrics.json"])
+      await copyFile(resolve(inputDirectory, file), resolve(temporary, file));
     for (const file of [
-      "asset.glb",
       "source.blend",
       ...(includeRenders ? ["front.png", "rear.png", "detail.png"] : []),
-      "metrics.json",
-    ]) {
-      await copyFile(resolve(inputDirectory, file), resolve(temporary, file));
-    }
+    ])
+      await linkOrCopy(resolve(inputDirectory, file), resolve(temporary, file));
     const sourceFiles: string[] = [];
     const lods = await readFile(resolve(inputDirectory, "lods.json"), "utf8")
       .then(JSON.parse)
@@ -56,7 +63,7 @@ export async function archiveVersion(
     for (const lod of lods) {
       if (!/^asset-lod-[1-3]\.glb$/.test(lod.file))
         throw new Error("Invalid LOD output");
-      await copyFile(
+      await linkOrCopy(
         resolve(inputDirectory, lod.file),
         resolve(temporary, lod.file),
       );
@@ -96,14 +103,17 @@ export async function archiveVersion(
       if (
         /^(frame-[0-9]+-[0-9]+|review-[a-z]+-f[0-9]+-d[0-9]+)\.png$/.test(name)
       ) {
-        await copyFile(resolve(inputDirectory, name), resolve(temporary, name));
+        await linkOrCopy(resolve(inputDirectory, name), resolve(temporary, name));
         sourceFiles.push(name);
       }
     }
     // Agent -> platform handover: pure local processing before immutable publication.
     const original = await readFile(resolve(temporary, "asset.glb"));
     if (sourceFiles.includes("asset.py"))
-      await writeFile(resolve(temporary, "source.glb"), original);
+      await linkOrCopy(
+        resolve(inputDirectory, "asset.glb"),
+        resolve(temporary, "source.glb"),
+      );
     // Preserve existing structural validation before best-effort cleanup.
     const originalReceipt = handoverGlb(original).receipt;
     const cleaned = await cleanupGlb(original);
@@ -158,12 +168,12 @@ export async function archiveVersion(
           resolve(temporary, "textures", file),
         );
       if (!/^[a-zA-Z0-9_.-]+\.(png|jpg|webp)$/.test(file)) continue;
-      await copyFile(
+      await linkOrCopy(
         resolve(sourceTextures, file),
         resolve(temporary, "textures", "source-" + file),
       );
       if (sourceFiles.includes("asset.py"))
-        await copyFile(
+        await linkOrCopy(
           resolve(sourceTextures, file),
           resolve(temporary, "textures", file),
         );
@@ -231,10 +241,12 @@ export async function archiveVersion(
       };
       const bytes = Buffer.from(JSON.stringify(manifest, null, 2));
       await writeFile(resolve(temporary, "build-manifest.json"), bytes);
-      await writeSourceZip(resolve(temporary, "source-bundle.zip"), [
-        ...files,
-        { name: "build-manifest.json", bytes },
-      ]);
+      // Local storage rebuilds the bundle on request (readStoredFile); remote storage needs the file to upload.
+      if (getStorage() !== localStorage)
+        await writeSourceZip(resolve(temporary, "source-bundle.zip"), [
+          ...files,
+          { name: "build-manifest.json", bytes },
+        ]);
     }
     await rename(temporary, resolve(DATA, destination)).catch(async (error) => {
       if (!["EEXIST", "ENOTEMPTY"].includes(error.code)) throw error;

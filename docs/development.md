@@ -74,6 +74,8 @@ PostgreSQL holds projects, immutable revisions, attempts, jobs, checkpoints, MCP
 
 `STUDIO_DATA_DIR` changes the local asset directory. Pass the same value to every process. S3 can store media, but Blender workspaces and recovery still require local storage. Do not remove `data/`, Eve sessions, or the PostgreSQL storage during cache cleanup.
 
+The worker prunes local storage ten minutes after it starts and then daily (`src/lib/storage-gc.server.ts`). It deletes model `iteration-*` and `photography-*` workspaces more than a day old whose jobs are done or cancelled, because `versions/` and `photographs/` hold their archived results. It keeps any file a database row still names. Failed jobs keep their workspaces, because a retry resumes in them. The worker also removes interrupted archive temporaries and stored version source bundles that rebuild byte-identically, and it hard-links identical files inside the immutable archives. `bun scripts/prune-storage.ts` reports what it would remove; add `--apply` to delete. Diagnostics report storage use by top-level folder.
+
 For schema changes, run `bun run db:generate`, inspect the generated SQL, then run `bun run db:migrate`. Never generate or apply a migration merely to format existing files. Keep old pipeline definitions available for saved jobs.
 
 ## Verification
