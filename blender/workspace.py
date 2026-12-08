@@ -24,8 +24,9 @@ def data_path(data, key):
 def prepare(root, data, dest, info):
     dest.mkdir(parents=True, exist_ok=True)
     if (dest / 'params.json').exists():
-        shutil.copyfile(root / 'blender/helpers.py', dest / 'build-support/helpers.py')
-        shutil.copyfile(root / 'blender/helpers.py', dest / 'helpers.py')
+        for name in ['helpers.py', 'build_artifacts.py']:
+            shutil.copyfile(root / 'blender' / name, dest / 'build-support' / name)
+            shutil.copyfile(root / 'blender' / name, dest / name)
         return
     source = data_path(data, info['sourceScript']) if info.get('sourceScript') else None
     if source and (not source.is_relative_to(data / 'versions') or source.name != 'asset.py'):

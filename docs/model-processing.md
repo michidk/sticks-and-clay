@@ -4,6 +4,20 @@ Every new builder iteration passes through deterministic local post-processing b
 
 Each version stores a `handover.json` receipt with pass versions, input/output SHA-256 hashes and sizes. The published byte metric reflects the processed file. Malformed GLBs fail before publication and can be repaired through the normal builder resume path. Published historical archives retain their original bytes and photography hashes.
 
+Before a Blender build succeeds, `finish_asset` decodes normal-map images from the
+exported GLB and rejects uniformly black or white normal maps. The error names
+the image and material and explains how to repair the image buffer. Failed builds
+retain the previous successful output. This check also applies to resumed builder
+workspaces; archived geometry helpers remain pinned. Black base colors, uniform
+scalar maps, neutral blue normal maps and models without normal maps remain valid.
+This detects blank normal maps, not all UV or visual defects.
+
+Generated scripts can use `save_texture_image(image, pixels, path,
+color_space='sRGB')` to configure the image before writing, saving and packing its
+pixels. Normal and scalar images use `color_space='Non-Color'`. Changing color space
+after writing generated pixels can discard the buffer. Existing corrupt archives
+are preserved; they require a new repaired build.
+
 Model photography now provides seven review images: front/rear three-quarter, detail, both sides, top and underside (studio floor hidden for the underside). The judge receives these exact validated archived images, followed by the visual target and user references, with dynamic numbered labels. Planner, builder, model photographer and judge receive user reference images; project-cover photography receives them too. Existing photographer sessions retain their three-view contract on resume. Collection covers still use three presentation views.
 
 ## Deterministic model findings and safe export cleanup

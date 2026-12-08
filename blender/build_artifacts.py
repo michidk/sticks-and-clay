@@ -7,6 +7,43 @@ import shutil
 import struct
 import uuid
 
+
+def validate_normal_textures(payload, decode_image):
+    """Check exported bytes, not Blender's image bindings or source filenames.
+
+    decode_image returns the minimum/maximum RGB values in [0, 1], without
+    sRGB conversion.
+    Constant black/white maps are corrupt tangent normals, but are valid colors
+    or scalar maps, so only normalTexture bindings are checked here.
+    """
+    length = struct.unpack_from('<I', payload, 12)[0]
+    document = json.loads(payload[20:20 + length])
+    binary = memoryview(payload)[28 + length:]
+    checked = set()
+    for material in document.get('materials', []):
+        binding = material.get('normalTexture')
+        if binding is None or binding.get('scale', 1) == 0:
+            continue
+        texture = document['textures'][binding['index']]
+        source = texture['source']
+        if source in checked:
+            continue
+        checked.add(source)
+        image = document['images'][source]
+        view = document['bufferViews'][image['bufferView']]
+        start = view.get('byteOffset', 0)
+        # A flat normal is (0.5, 0.5, 1), never black or white. Check all
+        # texels so isolated black padding does not reject a valid atlas.
+        low, high = decode_image(bytes(binary[start:start + view['byteLength']]))
+        if high <= 1 / 255 or low >= 254 / 255:
+            raise ValueError(
+                f"Invalid exported normal map {image.get('name', source)!r} on "
+                f"material {material.get('name', '<unnamed>')!r}: image is uniformly "
+                f"{'black' if high <= 1 / 255 else 'white'}. Set the image color space "
+                "before writing pixels, then save and pack it. Rebuild the map, or "
+                "remove the normal binding if this surface is intentionally smooth."
+            )
+
 def atomic_json(path, value):
     temporary=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
     try:

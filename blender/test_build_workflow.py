@@ -33,6 +33,58 @@ finish_asset(material_mode="poly",sprites={"directions":2,"frames":[1,2],"size":
 
 @unittest.skipUnless(os.environ.get('BLENDER_BIN'), 'Set BLENDER_BIN for offline Blender smoke test')
 class WorkflowTests(unittest.IsolatedAsyncioTestCase):
+    async def test_saved_texture_pixels_survive_export_and_bad_normal_retains_last_good(self):
+        previous = server.DATA
+        with tempfile.TemporaryDirectory() as directory:
+            server.DATA = pathlib.Path(directory)
+            cap = '12345678-1234-1234-1234-123456789abc'
+            (server.DATA / 'capabilities').mkdir()
+            (server.DATA / 'capabilities' / f'{cap}.json').write_text(json.dumps({'directory': 'model', 'role': 'builder'}))
+            code = '''import assetkit as kit
+group=kit.root("TexturedProp")
+mat=kit.color_material("Timber")
+kit.rounded_box("Body",(1,1,1),(0,0,.5),material=mat,owner=group)
+shader=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+for name,color,space in [('Color',(.6,.4,.2,1),'sRGB'),('Normal',(.5,.5,1,1),'Non-Color')]:
+    image=bpy.data.images.new(name,width=4,height=4)
+    save_texture_image(image,list(color)*16,os.path.join(OUTPUT_DIR,name+'.png'),space)
+    texture=mat.node_tree.nodes.new('ShaderNodeTexImage');texture.image=image
+    if name=='Normal':
+        normal=mat.node_tree.nodes.new('ShaderNodeNormalMap')
+        mat.node_tree.links.new(texture.outputs['Color'],normal.inputs['Color'])
+        mat.node_tree.links.new(normal.outputs['Normal'],shader.inputs['Normal'])
+    else:mat.node_tree.links.new(texture.outputs['Color'],shader.inputs['Base Color'])
+finish_asset(material_mode='textured')
+'''
+            try:
+                result = await server.execute_blender_code(cap, code)
+                self.assertTrue(result['ok'], result['log'])
+                output = server.DATA / 'model/asset.glb'
+                original = output.read_bytes()
+                from blender.build_artifacts import validate_normal_textures
+                from blender.test_texture_validation import extrema
+                validate_normal_textures(original, extrema)
+                import io
+                length = int.from_bytes(original[12:16], 'little')
+                document = json.loads(original[20:20 + length])
+                texture = document['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']
+                image = document['images'][document['textures'][texture]['source']]
+                view = document['bufferViews'][image['bufferView']]
+                start = 28 + length + view.get('byteOffset', 0)
+                with Image.open(io.BytesIO(original[start:start + view['byteLength']])) as image:
+                    red, green, blue = image.convert('RGB').getpixel((0, 0))
+                    self.assertGreater(red, green)
+                    self.assertGreater(green, blue)
+                    self.assertGreater(blue, 0)
+                broken = code.replace("('Normal',(.5,.5,1,1)", "('Normal',(0,0,0,1)")
+                result = await server.execute_blender_code(cap, broken)
+                self.assertFalse(result['ok'])
+                self.assertTrue(result['lastGoodRetained'])
+                self.assertIn('Invalid exported normal map', result['log'])
+                self.assertEqual(output.read_bytes(), original)
+            finally:
+                server.DATA = previous
+
     async def test_color_only_texture_exports_after_resuming_old_support(self):
         previous = server.DATA
         with tempfile.TemporaryDirectory() as directory:

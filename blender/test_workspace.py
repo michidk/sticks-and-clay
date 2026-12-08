@@ -60,9 +60,11 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         await self.call('read')
         support = server.DATA / 'model/build-support'
         (support / 'helpers.py').write_text('obsolete export validation')
+        (support / 'build_artifacts.py').write_text('obsolete artifact validation')
         (support / 'assetkit/pinned-marker.txt').write_text('preserve geometry helpers')
         await self.call('read')
         self.assertEqual((support / 'helpers.py').read_text(), (server.ROOT / 'blender/helpers.py').read_text())
+        self.assertEqual((support / 'build_artifacts.py').read_text(), (server.ROOT / 'blender/build_artifacts.py').read_text())
         self.assertEqual((support / 'assetkit/pinned-marker.txt').read_text(), 'preserve geometry helpers')
 
     async def test_photographer_cancelled_and_foreign_paths_are_rejected(self):

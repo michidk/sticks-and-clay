@@ -1,5 +1,39 @@
 import bpy,json,os,struct
 from mathutils import Vector
+
+def save_texture_image(image, pixels, path, color_space='sRGB'):
+    """Persist authored pixels after configuring Blender's image buffer."""
+    image.colorspace_settings.name = color_space
+    image.filepath_raw = str(path)
+    image.file_format = 'PNG'
+    image.pixels.foreach_set(pixels)
+    image.update()
+    image.save()
+    image.pack()
+    return image
+
+def validate_exported_textures(payload):
+    import tempfile
+    import numpy as np
+    from build_artifacts import validate_normal_textures
+
+    def decode_image(data):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'exported-texture.png')
+            with open(path, 'wb') as file:
+                file.write(data)
+            image = bpy.data.images.load(path, check_existing=False)
+            try:
+                image.colorspace_settings.name = 'Non-Color'
+                pixels = np.empty(len(image.pixels), dtype=np.float32)
+                image.pixels.foreach_get(pixels)
+                rgb = pixels.reshape(-1, image.channels)[:, :3]
+                return float(rgb.min()), float(rgb.max())
+            finally:
+                bpy.data.images.remove(image)
+
+    validate_normal_textures(payload, decode_image)
+
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 def finish_asset(material_mode="textured", sprites=None, lod_ratios=None, origin="ground-center", **_legacy_options):
@@ -52,6 +86,7 @@ def finish_asset(material_mode="textured", sprites=None, lod_ratios=None, origin
     else:
         payload=open(os.path.join(OUTPUT_DIR,'asset.glb'),'rb').read()
         document=json.loads(payload[20:20+struct.unpack_from('<I',payload,12)[0]])
+        validate_exported_textures(payload)
     if material_mode=='textured' and not preview:
         if not any(mat.get('pbrMetallicRoughness',{}).get('baseColorTexture') for mat in document.get('materials',[])):
             raise ValueError('Textured mode requires at least one exported base color map')
