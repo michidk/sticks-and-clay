@@ -11,6 +11,50 @@
       "matchManagers": ["github-actions"],
       "matchDepNames": ["python"],
       "enabled": false
+    },
+    {
+      "description": "CadQuery 2.8 requires OCP 7.x, whose wheels require VTK 9.6.2",
+      "matchManagers": ["pip_requirements"],
+      "matchPackageNames": ["cadquery-ocp"],
+      "allowedVersions": "<8"
+    },
+    {
+      "description": "The OCP wheel requires this exact VTK version",
+      "matchManagers": ["pip_requirements"],
+      "matchPackageNames": ["vtk"],
+      "allowedVersions": "9.6.2"
+    },
+    {
+      "description": "NumPy 2.5 requires Python 3.12; CI and the runtime use Python 3.11",
+      "matchManagers": ["pip_requirements"],
+      "matchPackageNames": ["numpy"],
+      "allowedVersions": "<2.5"
+    },
+    {
+      "description": "New Eve versions require a client and persisted session migration",
+      "matchPackageNames": ["eve"],
+      "allowedVersions": "<0.72"
+    },
+    {
+      "description": "Keep the TanStack AI adapters on their implemented API until migrated together",
+      "matchPackageNames": ["@tanstack/ai"],
+      "allowedVersions": "<0.65"
+    },
+    {
+      "description": "Keep the OpenAI adapter compatible with the implemented TanStack AI API",
+      "matchPackageNames": ["@tanstack/ai-openai"],
+      "allowedVersions": "<0.27"
+    },
+    {
+      "description": "PostgreSQL major upgrades require a planned data migration",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "<18"
+    },
+    {
+      "description": "The capture toolkit uses the OpenPencil 0.16 scene graph and renderer API",
+      "matchPackageNames": ["@open-pencil/core"],
+      "allowedVersions": "<0.17"
     }
   ]
 }
