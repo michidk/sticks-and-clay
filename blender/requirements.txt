@@ -2,5 +2,5 @@ mcp==2.3.0
 python-dotenv==1.2.4
 -r materials/requirements.txt
 Pillow==13.0.0
-trimesh==5.2.3
+trimesh==5.2.4
 libigl==2.6.3
