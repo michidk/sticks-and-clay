@@ -60,7 +60,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite": "0.6.3",
     "@modelcontextprotocol/client": "2.4.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-cli": "1.168.2",
@@ -74,7 +74,7 @@
     "nitro": "3.0.260903-beta",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   },
   "overrides": {
     "esbuild": "^0.28.2",
