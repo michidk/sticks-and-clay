@@ -44,6 +44,8 @@ jobs:
           .venv/bin/python -m pip install -r blender/requirements.txt -r scripts/requirements-dev.txt
           python -m venv .venv-cad
           .venv-cad/bin/python -m pip install -r cad/requirements.txt
+      - run: bun install --cwd design --frozen-lockfile
+      - run: bun run --cwd design typecheck
       - run: bun run db:migrate
       - run: bun run verify
       - run: bun run build:demo
