@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-cli": "1.168.2",
     "@types/bun": "1.4.5",
