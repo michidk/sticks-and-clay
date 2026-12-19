@@ -1,4 +1,4 @@
-mcp==2.3.0
+mcp==2.4.0
 python-dotenv==1.2.4
 -r materials/requirements.txt
 Pillow==13.0.0
