@@ -27,7 +27,7 @@
         "diff": "^9.0.0",
         "drizzle-orm": "^0.45.3",
         "eve": "0.71.3",
-        "just-bash": "3.6.4",
+        "just-bash": "3.6.5",
         "lucide-react": "^1.52.0",
         "meshoptimizer": "^1.3.0",
         "postgres": "^3.4.9",
@@ -920,7 +920,7 @@
 
     "json5": ["json5@2.2.3", "", { "bin": { "json5": "lib/cli.js" } }, "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg=="],
 
-    "just-bash": ["just-bash@3.6.4", "", { "dependencies": { "diff": "^8.0.4", "fast-xml-parser": "^5.12.1", "file-type": "^21.3.4", "guarded-fetch": "0.2.0", "ini": "^6.0.0", "modern-tar": "^0.7.7", "papaparse": "^5.6.0", "re2js": "^2.10.0", "run": "2.1.3", "seek-bzip": "^2.0.0", "smol-toml": "^1.9.0", "sprintf-js": "^1.1.3", "sql.js": "^1.14.1", "turndown": "^7.2.4", "typescript": "^5.9.3", "yaml": "^2.9.0" }, "optionalDependencies": { "@mongodb-js/zstd": "^7.0.0", "node-liblzma": "^2.2.0" }, "bin": { "just-bash": "dist/bin/just-bash.js", "just-bash-shell": "dist/bin/shell/shell.js" } }, "sha512-tNow4cXa+Qi8CG4XgwRN2icCW6jt4cHE+GUGxIlS1+j82y7zZFSo6PA17JLCvhPIODadOOX4q/f/BNOKd5qpYw=="],
+    "just-bash": ["just-bash@3.6.5", "", { "dependencies": { "diff": "^8.0.4", "fast-xml-parser": "^5.12.1", "file-type": "^21.3.4", "guarded-fetch": "0.2.0", "ini": "^6.0.0", "modern-tar": "^0.7.7", "papaparse": "^5.6.0", "re2js": "^2.10.0", "run": "2.1.3", "seek-bzip": "^2.0.0", "smol-toml": "^1.9.0", "sprintf-js": "^1.1.3", "sql.js": "^1.14.1", "turndown": "^7.2.4", "typescript": "^5.9.3", "yaml": "^2.9.0" }, "optionalDependencies": { "@mongodb-js/zstd": "^7.0.0", "node-liblzma": "^2.2.0" }, "bin": { "just-bash": "dist/bin/just-bash.js", "just-bash-shell": "dist/bin/shell/shell.js" } }, "sha512-oR/6FaWAIj5ZjMK38NTwtxfJXeoYr/ItatVa6Wg8HZlZg9lYcGK/a9B8YzEmswIH82omEPvh7vz4vPvzUGNHPg=="],
 
     "ktx-parse": ["ktx-parse@1.1.0", "", {}, "sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ=="],
 
