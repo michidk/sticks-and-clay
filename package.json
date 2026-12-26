@@ -63,7 +63,7 @@
     "@electric-sql/pglite": "0.6.4",
     "@modelcontextprotocol/client": "2.6.0",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/router-cli": "1.168.2",
+    "@tanstack/router-cli": "1.168.3",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
     "@types/react": "^19.3.0",
