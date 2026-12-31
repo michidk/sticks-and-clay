@@ -125,7 +125,7 @@ export function createStudioMcpServer(options: {
         return paginate(record[args.section], args);
       },
     });
-  register("get_board", "Read the global asset board with project labels, optionally filtered to one project. Each asset keeps the same identity across its versions.", read,
+  register("get_board", "Read the cross-project asset board (the work the app shows in its Inbox) with project labels, optionally filtered to one project. Each asset keeps the same identity across its versions.", read,
     z.object({ projectId: uuid.optional() }), ({ projectId }) => ({ path: projectId ? `board?projectId=${projectId}` : "board" }));
   register("draft_project_name", "Generate a name from a brief using paid AI. Returns a recoverable draft ID. Pass draftId to continue that draft.", write,
     z.object({ description: z.string().trim().min(1).max(12000), assetType: projectSetupInput.shape.assetType, draftId: projectSetupInput.shape.draftId }),

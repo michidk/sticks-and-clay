@@ -33,27 +33,27 @@
       ]
     },
     {
-      "name": "Asset board",
-      "path": "/board"
+      "name": "Inbox",
+      "path": "/inbox"
     },
     {
-      "name": "Admin - Queue",
-      "path": "/admin/queue"
+      "name": "Activity",
+      "path": "/activity"
     },
     {
-      "name": "Admin - Settings",
+      "name": "Settings - General",
       "path": "/admin/settings"
     },
     {
-      "name": "Admin - Agents",
+      "name": "Settings - Agents",
       "path": "/admin/agents"
     },
     {
-      "name": "Admin - Diagnostics",
+      "name": "Settings - Diagnostics",
       "path": "/admin/diagnostics"
     },
     {
-      "name": "Admin - Mcp",
+      "name": "Settings - MCP server",
       "path": "/admin/mcp"
     },
     {
@@ -62,35 +62,31 @@
     },
     {
       "name": "3D - Mockups",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=mockups"
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=design&view=mockups"
     },
     {
-      "name": "3D - Idea",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=idea"
-    },
-    {
-      "name": "3D - Ready",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=ready"
+      "name": "3D - Ideas",
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=idea"
     },
     {
       "name": "3D - Progress",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=progress"
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=progress"
     },
     {
       "name": "3D - Review",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=review"
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=review"
     },
     {
       "name": "3D - Done",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=done"
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=done"
     },
     {
       "name": "3D - Export",
       "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=export"
     },
     {
-      "name": "3D - History",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=history"
+      "name": "3D - Activity",
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=activity"
     },
     {
       "name": "3D - Materials",
@@ -98,13 +94,13 @@
     },
     {
       "name": "3D - Add asset",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=idea",
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=idea",
       "clicks": [
         "role=button[name=\"Add asset\"] >> nth=0"
       ]
     },
     {
-      "name": "3D - Asset history",
+      "name": "3D - Asset page",
       "path": "/projects/393af222-5493-4771-a653-2f2e4b640478/assets/1fb2bb43-84d4-436d-93e7-c4b1b4a8dcbe"
     },
     {
@@ -149,25 +145,25 @@
     },
     {
       "name": "Graphics - Review",
-      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=review"
+      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=assets&stage=review"
     },
     {
       "name": "Graphics - Export",
       "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=export"
     },
     {
-      "name": "Graphics - History",
-      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=history"
+      "name": "Graphics - Activity",
+      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=activity"
     },
     {
       "name": "Graphics - Add asset",
-      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=idea",
+      "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0?tab=assets&stage=idea",
       "clicks": [
         "role=button[name=\"Add asset\"] >> nth=0"
       ]
     },
     {
-      "name": "Graphics - Asset history",
+      "name": "Graphics - Asset page",
       "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0/assets/3eee2849-5c4a-4281-b54e-895cfa62740a"
     },
     {
@@ -180,25 +176,25 @@
     },
     {
       "name": "SVG - Review",
-      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=review"
+      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=assets&stage=review"
     },
     {
       "name": "SVG - Export",
       "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=export"
     },
     {
-      "name": "SVG - History",
-      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=history"
+      "name": "SVG - Activity",
+      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=activity"
     },
     {
       "name": "SVG - Add asset",
-      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=idea",
+      "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e?tab=assets&stage=idea",
       "clicks": [
         "role=button[name=\"Add asset\"] >> nth=0"
       ]
     },
     {
-      "name": "SVG - Asset history",
+      "name": "SVG - Asset page",
       "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e/assets/523e082b-1076-417b-ba44-c1843cb766e8"
     },
     {
@@ -211,25 +207,25 @@
     },
     {
       "name": "Pixel art - Review",
-      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=review"
+      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=assets&stage=review"
     },
     {
       "name": "Pixel art - Export",
       "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=export"
     },
     {
-      "name": "Pixel art - History",
-      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=history"
+      "name": "Pixel art - Activity",
+      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=activity"
     },
     {
       "name": "Pixel art - Add asset",
-      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=idea",
+      "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5?tab=assets&stage=idea",
       "clicks": [
         "role=button[name=\"Add asset\"] >> nth=0"
       ]
     },
     {
-      "name": "Pixel art - Asset history",
+      "name": "Pixel art - Asset page",
       "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5/assets/2c2dae17-0fc6-4675-9a42-8e6883559414"
     },
     {
@@ -268,7 +264,7 @@
     },
     {
       "name": "CAD - Add asset fixture",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=idea",
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=idea",
       "fixture": "cad",
       "clicks": [
         "role=button[name=\"Add asset\"] >> nth=0"
@@ -276,51 +272,54 @@
     },
     {
       "name": "3D - Import model",
-      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=review",
+      "path": "/projects/393af222-5493-4771-a653-2f2e4b640478?tab=assets&stage=review",
       "clicks": [
         "role=button[name=\"Import model\"]"
       ]
     },
     {
-      "name": "Graphics - Iterate",
+      "name": "Graphics - Request changes",
       "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0/models/36769f38-278b-4c2f-979e-e68a699749e0",
       "clicks": [
-        "role=button[name=\"Iterate\"] >> nth=0"
+        "role=button[name=\"Request changes\"] >> nth=0"
       ]
     },
     {
-      "name": "Graphics - Fork asset",
+      "name": "Graphics - Fork variant",
       "path": "/projects/7a3b13af-3660-4a0f-83b6-1847d920e4d0/models/36769f38-278b-4c2f-979e-e68a699749e0",
       "clicks": [
-        "role=button[name=\"Fork asset\"] >> nth=0"
+        "role=button[name^=\"More actions\"] >> nth=0",
+        "role=menuitem[name^=\"Fork variant\"]"
       ]
     },
     {
-      "name": "SVG - Iterate",
+      "name": "SVG - Request changes",
       "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e/models/78f16243-d3ab-4673-b820-032407edf174",
       "clicks": [
-        "role=button[name=\"Iterate\"] >> nth=0"
+        "role=button[name=\"Request changes\"] >> nth=0"
       ]
     },
     {
-      "name": "SVG - Fork asset",
+      "name": "SVG - Fork variant",
       "path": "/projects/96d7ee0c-a6d2-4339-8fe9-d83b09bdd98e/models/78f16243-d3ab-4673-b820-032407edf174",
       "clicks": [
-        "role=button[name=\"Fork asset\"] >> nth=0"
+        "role=button[name^=\"More actions\"] >> nth=0",
+        "role=menuitem[name^=\"Fork variant\"]"
       ]
     },
     {
-      "name": "Pixel art - Iterate",
+      "name": "Pixel art - Request changes",
       "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5/models/af77d17b-628a-491f-a36a-674b3d5ac69b",
       "clicks": [
-        "role=button[name=\"Iterate\"] >> nth=0"
+        "role=button[name=\"Request changes\"] >> nth=0"
       ]
     },
     {
-      "name": "Pixel art - Fork asset",
+      "name": "Pixel art - Fork variant",
       "path": "/projects/cf76437f-2cb4-43e5-b848-c2c1d15316b5/models/af77d17b-628a-491f-a36a-674b3d5ac69b",
       "clicks": [
-        "role=button[name=\"Fork asset\"] >> nth=0"
+        "role=button[name^=\"More actions\"] >> nth=0",
+        "role=menuitem[name^=\"Fork variant\"]"
       ]
     },
     {

@@ -142,7 +142,7 @@ container deployment, storage, and persistence.
 ## 🤖 Connect your agent over MCP
 
 You can also use the workshop from Claude Code, Codex, ChatGPT, or another MCP
-client. The built-in server exposes 51 tools for projects, assets, generation,
+client. The built-in server exposes 52 tools for projects, assets, generation,
 review, downloads, and settings. Your agent should show you designs and visual
 targets and wait for your approval before proceeding.
 

@@ -120,13 +120,13 @@ export function LandingPage() {
           <div className="landing-pair">
             <figure className="landing-shot">
               <img
-                src="/landing/board.png"
-                alt="Project board with Ideas, Ready, In progress, Review and Done columns"
+                src="/landing/inbox.png"
+                alt="Inbox listing assets to decide on, failures to fix and running work across projects"
                 width={1280}
                 height={800}
                 loading="lazy"
               />
-              <figcaption>The board follows every asset from idea to done.</figcaption>
+              <figcaption>The Inbox shows what needs your decision across every project.</figcaption>
             </figure>
             <figure className="landing-shot">
               <img
@@ -154,8 +154,8 @@ export function LandingPage() {
           </div>
           <figure className="landing-shot">
             <img
-              src="/landing/mcp-activity.png"
-              alt="Connected Claude Code and Codex clients and a log of their tool calls"
+              src="/landing/mcp-settings.png"
+              alt="MCP server settings with the connection URL and what connected assistants can do"
               width={1280}
               height={800}
               loading="lazy"

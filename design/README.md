@@ -6,7 +6,7 @@ per view and desktop (1440 × 900) and touch-phone (390 × 844) artboards.
 Long pages grow below a screen-fold guide. Dialogs keep their original viewport.
 
 The view inventory is `capture.config.json`. It includes the public landing
-page, projects, the global asset board, every admin page, project stages,
+page, projects, the Inbox, Activity, every settings page, project tabs and stages,
 reference editing, materials, asset histories and editing, the 3D media and
 inspector tabs, graphic/SVG/pixel versions, iteration and fork dialogs, model
 import, sprite export, and the image lightbox.
@@ -44,7 +44,7 @@ bun capture.ts
 `capture.config.json`. Record IDs in the inventory refer to the current local
 workshop; update those paths when using a different database.
 
-`VIEWS="Projects,Asset board"` captures a subset. It replaces the entire output,
+`VIEWS="Projects,Inbox"` captures a subset. It replaces the entire output,
 so use `OUTPUT=/tmp/subset.fig` to keep the full document. Unknown view names
 fail before writing. A capture also replaces `tokens/` and `capture-report.json`.
 Copy any hand-edited design to another file before recapturing.
