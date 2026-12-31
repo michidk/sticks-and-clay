@@ -79,12 +79,12 @@ reviews, renders, and estimated costs, so you can return to an earlier attempt.
 - Bring an existing file or a saved version as the starting point for an asset.
 - Keep collections consistent with shared designs, palettes, and references.
 - Select parts in the model viewer and attach images to a change request.
-- Track work across projects on the board, from Ideas through Review to Done.
+- See what needs you across projects in the Inbox: finished versions to accept, failures to resume, and running work.
 - Resume interrupted jobs and inspect costs, including failed attempts.
 
 <p align="center">
-  <img src=".github/images/board.png"
-    alt="Project board with Ideas, Ready, In progress, Review and Done columns"
+  <img src=".github/images/inbox.png"
+    alt="Inbox listing assets to decide on, failures to fix and running work across projects"
     width="800">
 </p>
 
@@ -107,7 +107,7 @@ Edit `.env` privately. Set `EVE_PASSWORD` to a random secret of at least 32
 characters. Set `OPENAI_API_KEY` and `OPENAI_BASE_URL` for your provider, or
 use an existing Codex provider configuration. To honour requested image quality
 and size, set `OPENAI_IMAGES_API_KEY` and choose the OpenAI API image provider in
-Admin → Settings. The app, worker, and Eve must
+Settings → General. The app, worker, and Eve must
 use the same credentials and storage settings. Set `BLENDER_BIN` if Blender is
 outside your `PATH`.
 
@@ -153,7 +153,7 @@ claude mcp add --transport http --scope user sticks-and-clay http://127.0.0.1:30
 codex mcp add sticks-and-clay --url http://127.0.0.1:3000/api/mcp
 ```
 
-In Admin → MCP, choose the access level and review tool activity. MCP has no
+In Settings → MCP server, choose the access level and review tool activity. MCP has no
 login of its own; use it on localhost or a private network. See
 [MCP setup](docs/mcp.md) for client configuration and deployment options.
 

@@ -1,10 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { FolderOpen, Settings, Columns3 } from "lucide-react";
+import { Activity, FolderOpen, Inbox, Settings } from "lucide-react";
 
 const sections = [
-  { to: "/projects", label: "Projects", icon: FolderOpen },
-  { to: "/board", label: "Board", icon: Columns3 },
-  { to: "/admin", label: "Admin", icon: Settings },
+  { to: "/inbox", label: "Inbox", icon: Inbox, match: ["/inbox"] },
+  { to: "/projects", label: "Projects", icon: FolderOpen, match: ["/projects"] },
+  { to: "/activity", label: "Activity", icon: Activity, match: ["/activity"] },
+  { to: "/admin/settings", label: "Settings", icon: Settings, match: ["/admin"] },
 ] as const;
 
 export function StudioNav() {
@@ -23,8 +24,8 @@ export function StudioNav() {
           />
         </Link>
         <nav className="studio-nav" aria-label="Main navigation">
-          {sections.map(({ to, label, icon: Icon }) => {
-            const active = pathname === to || pathname.startsWith(to + "/");
+          {sections.map(({ to, label, icon: Icon, match }) => {
+            const active = match.some((base) => pathname === base || pathname.startsWith(base + "/"));
             return (
               <Link
                 key={to}

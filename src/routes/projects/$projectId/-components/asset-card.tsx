@@ -1,3 +1,4 @@
+import type { AssetType } from "@/lib/asset-types";
 import { RenameButton } from "@/components/rename";
 import { AssetCardActions } from "@/components/asset-card-actions";
 import { describeError } from "@/lib/error-message";
@@ -10,9 +11,9 @@ import { AssetImage } from "@/components/asset-image";
 import { ModelViewer } from "@/components/ui/model-viewer/lazy";
 import { ViewerSkeleton } from "@/components/loading";
 import { TriangleCount } from "@/components/triangle-count";
-import { Progress, StatusBadge } from "@/components/status";
+import { Progress, StatusBadge, VerdictBadge } from "@/components/status";
 import { costSummary, fileUrl } from "@/lib/client";
-import { queueKindLabels } from "@/lib/queue-view";
+import { queueKindLabel } from "@/lib/queue-view";
 
 const finished = ["done", "failed", "cancelled"];
 
@@ -22,6 +23,7 @@ export function AssetCard({
   asset,
   model,
   isGraphics,
+  assetType,
   cost,
   sourceRunId,
   lineage,
@@ -44,6 +46,7 @@ export function AssetCard({
   asset?: { id: string; title?: string | null; references: string[]; referenceNotes: Record<string, string> };
   model: any;
   isGraphics: boolean;
+  assetType?: AssetType;
   cost: number;
   sourceRunId?: string;
   lineage?: string;
@@ -129,13 +132,11 @@ export function AssetCard({
       <div className="project-body">
         {activeJobs.map((job) => (
           <StatusBadge key={job.id} status={job.status}>
-            {queueKindLabels[job.kind] || job.kind} · {job.status}
+            {queueKindLabel(job.kind, assetType)} · {job.status}
           </StatusBadge>
         ))}
-        {batch && (
-          <StatusBadge tone={outdated ? "warning" : "queued"}>
-            Design v{batch.designVersion}{outdated ? " · outdated" : ""}
-          </StatusBadge>
+        {batch && outdated && (
+          <StatusBadge tone="warning">Made from design v{batch.designVersion} · outdated</StatusBadge>
         )}
         <div className="flex items-center justify-between gap-2">
           <h3>
@@ -143,8 +144,37 @@ export function AssetCard({
           </h3>
           {asset && <RenameButton kind="asset" name={name} endpoint={`projects/${projectId}/assets/${asset.id}`} onSaved={onRefresh} />}
         </div>
-        {lineage && <span className="model-branch-label">{lineage}</span>}
-        <p>{m.prompt}</p>
+        {(lineage || (m.status === "done" && m.verdict)) && (
+          <div className="card-lineage">
+            {lineage && <span className="model-branch-label">{lineage}</span>}
+            {m.status === "done" && <VerdictBadge verdict={m.verdict} />}
+          </div>
+        )}
+        <AssetCardActions
+          className="card-actions card-decisions"
+          projectId={projectId}
+          version={m}
+          name={name}
+          asset={asset}
+          rootId={deleteTarget?.id}
+          versions={deleteTarget?.versions}
+          isGraphics={isGraphics}
+          archived={archived}
+          designReady={designReady}
+          outdated={outdated}
+          sourceRunId={sourceRunId}
+          renderFailure={renderFailure}
+          resumingBatch={resumingBatch}
+          onResumeBatch={onResumeBatch}
+          cancelling={activeJobs.some((job) => job.status === "cancelling")}
+          onRefresh={onRefresh}
+          onError={onError}
+          onReturnedToIdea={onReturnedToIdea}
+        />
+        <details className="card-brief">
+          <summary>Brief</summary>
+          <p>{m.prompt}</p>
+        </details>
         {working && (
           <Progress value={m.progress} label={m.phase} status={m.status} />
         )}
@@ -194,27 +224,6 @@ export function AssetCard({
           </span>
           <span>Est. {costSummary(cost)}</span>
         </div>
-        <AssetCardActions
-          className="card-actions"
-          projectId={projectId}
-          version={m}
-          name={name}
-          asset={asset}
-          rootId={deleteTarget?.id}
-          versions={deleteTarget?.versions}
-          isGraphics={isGraphics}
-          archived={archived}
-          designReady={designReady}
-          outdated={outdated}
-          sourceRunId={sourceRunId}
-          renderFailure={renderFailure}
-          resumingBatch={resumingBatch}
-          onResumeBatch={onResumeBatch}
-          cancelling={activeJobs.some((job) => job.status === "cancelling")}
-          onRefresh={onRefresh}
-          onError={onError}
-          onReturnedToIdea={onReturnedToIdea}
-        />
       </div>
     </Card>
 

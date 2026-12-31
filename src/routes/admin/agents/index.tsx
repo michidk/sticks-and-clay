@@ -48,8 +48,45 @@ const roleDescriptions: Record<string, string> = {
   texture: "Produces image textures for builders through the image generation adapter.",
 };
 
+const roleNames: Record<string, string> = {
+  cad: "CAD builder",
+  svg: "SVG builder",
+  pixel: "Pixel art builder",
+  graphic: "Graphic image",
+  texture: "Texture image",
+  judge: "Model reviewer",
+  "visual-target": "Visual target image",
+  "design-mockup": "Design mockup image",
+};
 const displayName = (id: string) =>
-  id.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  roleNames[id] ??
+  id.split("-").map((word) => ["cad", "svg"].includes(word) ? word.toUpperCase() : word)
+    .join(" ").replace("judge", "reviewer").replace(/^\w/, (letter) => letter.toUpperCase());
+
+const engineLabels: Record<AgentSettings["engine"], string> = {
+  eve: "Resumable session",
+  imagegen: "Image generation",
+  tanstack: "Single request",
+};
+
+const stages = ["Drafting", "Design", "Planning", "Build", "Review", "Photography", "Materials"] as const;
+function stageOf(id: string): (typeof stages)[number] {
+  if (id.startsWith("material-")) return "Materials";
+  if (id.endsWith("judge")) return "Review";
+  if (id === "photographer") return "Photography";
+  if (["project-name", "idea-title"].includes(id) || id.endsWith("-brief")) return "Drafting";
+  if (/designer|design-update|design-from-model|design-mockup/.test(id)) return "Design";
+  if (id.endsWith("planner") || ["cad-spec", "visual-target"].includes(id)) return "Planning";
+  return "Build";
+}
+/** One line per stage: the shared model and effort, or how many differ. */
+function stageSummary(list: AgentSettings[]) {
+  const values = (pick: (agent: AgentSettings) => string, many: string) => {
+    const unique = [...new Set(list.map(pick))];
+    return unique.length <= 2 ? unique.join(", ") : `${unique.length} ${many}`;
+  };
+  return `${list.length} ${list.length === 1 ? "role" : "roles"} · ${values((a) => a.model, "models")} · ${values((a) => a.effort, "effort levels")}`;
+}
 
 const efforts = ["low", "medium", "high"] as const;
 const choices = (agent: AgentSettings) => {
@@ -116,7 +153,7 @@ function AgentsPage() {
 
   return (
     <div className="admin-page agents-page">
-      <section className="page-heading">
+      <section className="page-header">
         <div>
           <h1>Agents</h1>
           <p className="lede">
@@ -181,121 +218,135 @@ function AgentsPage() {
           </div>
         </Card>
       )}
-      <div className="agents-list">
-        {[...textAgents, ...imageAgents].map((agent) => (
-          <Card className="agent-row" key={agent.id}>
-            <div className="agent-row-main">
-            <div className="agent-card-header">
-              <div className="agent-identity">
-                <span className="agent-icon" data-engine={agent.engine}>
-                  {agent.engine === "imagegen" ? (
-                    <ImageIcon aria-hidden="true" />
-                  ) : agent.engine === "eve" ? (
-                    <Workflow aria-hidden="true" />
-                  ) : (
-                    <Bot aria-hidden="true" />
-                  )}
-                </span>
-                <div>
-                  <h2>{displayName(agent.id)}</h2>
-                  <code>{agent.id}</code>
-                </div>
-              </div>
-              <Badge variant="secondary" className="badge">
-                {agent.engine === "eve"
-                  ? "Eve · resumable"
-                  : agent.engine === "imagegen"
-                    ? "Imagegen · one-shot"
-                    : "TanStack AI · one-shot"}
-              </Badge>
-            </div>
-            {roleDescriptions[agent.id] && <p className="agent-description">{roleDescriptions[agent.id]}</p>}
-            </div>
-            <div className="agent-controls">
-              <Label>
-                Model
-                <Select value={agent.model} disabled={Boolean(savingId)}
-                  onValueChange={(model) => updateAgent(agent.id, { model })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {choices(agent).map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </Label>
-              <Label>
-                {agent.engine === "imagegen" ? "Quality" : "Effort"}
-                <Select value={agent.effort} disabled={Boolean(savingId)}
-                  onValueChange={(effort: AgentSettings["effort"]) => updateAgent(agent.id, { effort })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {efforts.map((effort) => <SelectItem key={effort} value={effort} className="capitalize">{effort}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </Label>
-              <Button size="sm" variant={dirty(agent) ? "default" : "outline"}
-                onClick={() => save(agent.id, [agent])} disabled={Boolean(savingId) || !dirty(agent)}>
-                {savingId === agent.id ? "Saving…" : dirty(agent) ? "Save" : "Saved"}
-              </Button>
-            </div>
-            <Accordion type="single" collapsible className="agent-prompts">
-              <AccordionItem value="prompts">
+      {agents && (
+        <Accordion type="multiple" className="agents-list agent-stages">
+          {stages.map((stage) => {
+            const list = [...textAgents, ...imageAgents].filter((agent) => stageOf(agent.id) === stage);
+            if (!list.length) return null;
+            return (
+              <AccordionItem value={stage} key={stage} className="agent-stage">
                 <AccordionTrigger>
-                  <span className="prompt-label">
-                    Authored prompts · {agent.promptFiles.length} {agent.promptFiles.length === 1 ? "file" : "files"}
+                  <span className="agent-stage-label">
+                    <strong>{stage}</strong>
+                    <span>{stageSummary(list)}{list.some(dirty) ? " · unsaved changes" : ""}</span>
                   </span>
                 </AccordionTrigger>
-                <AccordionContent>
-              <Accordion type="multiple">
-                {agent.promptFiles.map((file) => (
-                  <AccordionItem value={file.path} key={file.path}>
-                    <AccordionTrigger>
-                      <span className="prompt-label">
-                        <FileText aria-hidden="true" />
-                        <span>
-                          <span className="prompt-kind">{file.kind}</span>
-                          <span className="prompt-path">{file.path}</span>
-                        </span>
+                <AccordionContent className="agent-stage-roles">
+                  {list.map((agent) => (
+                <Card className="agent-row" key={agent.id}>
+                  <div className="agent-row-main">
+                  <div className="agent-card-header">
+                    <div className="agent-identity">
+                      <span className="agent-icon" data-engine={agent.engine}>
+                        {agent.engine === "imagegen" ? (
+                          <ImageIcon aria-hidden="true" />
+                        ) : agent.engine === "eve" ? (
+                          <Workflow aria-hidden="true" />
+                        ) : (
+                          <Bot aria-hidden="true" />
+                        )}
                       </span>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="prompt-toolbar">
-                        <span>{file.content.length.toLocaleString()} characters</span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            copyPrompt(`${agent.id}:${file.path}`, file.content)
-                          }
-                        >
-                          {copiedPrompt === `${agent.id}:${file.path}` ? (
-                            <Check aria-hidden="true" />
-                          ) : (
-                            <Copy aria-hidden="true" />
-                          )}
-                          {copiedPrompt === `${agent.id}:${file.path}`
-                            ? "Copied"
-                            : "Copy prompt"}
-                        </Button>
+                      <div>
+                        <h3>{displayName(agent.id)}</h3>
                       </div>
-                      <pre className="prompt-content">{file.content}</pre>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
+                    </div>
+                    <Badge variant="secondary" className="badge">
+                      {engineLabels[agent.engine]}
+                    </Badge>
+                  </div>
+                  {roleDescriptions[agent.id] && <p className="agent-description">{roleDescriptions[agent.id]}</p>}
+                  </div>
+                  <div className="agent-controls">
+                    <Label>
+                      Model
+                      <Select value={agent.model} disabled={Boolean(savingId)}
+                        onValueChange={(model) => updateAgent(agent.id, { model })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {choices(agent).map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </Label>
+                    <Label>
+                      {agent.engine === "imagegen" ? "Quality" : "Effort"}
+                      <Select value={agent.effort} disabled={Boolean(savingId)}
+                        onValueChange={(effort: AgentSettings["effort"]) => updateAgent(agent.id, { effort })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {efforts.map((effort) => <SelectItem key={effort} value={effort} className="capitalize">{effort}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </Label>
+                    <Button size="sm" variant={dirty(agent) ? "default" : "outline"}
+                      onClick={() => save(agent.id, [agent])} disabled={Boolean(savingId) || !dirty(agent)}>
+                      {savingId === agent.id ? "Saving…" : dirty(agent) ? "Save" : "Saved"}
+                    </Button>
+                  </div>
+                  <Accordion type="single" collapsible className="agent-prompts">
+                    <AccordionItem value="prompts">
+                      <AccordionTrigger>
+                        <span className="prompt-label">
+                          Technical details · {agent.promptFiles.length} prompt {agent.promptFiles.length === 1 ? "file" : "files"}
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                    <p className="agent-technical">Role <code>{agent.id}</code> · engine <code>{agent.engine}</code></p>
+                    <Accordion type="multiple">
+                      {agent.promptFiles.map((file) => (
+                        <AccordionItem value={file.path} key={file.path}>
+                          <AccordionTrigger>
+                            <span className="prompt-label">
+                              <FileText aria-hidden="true" />
+                              <span>
+                                <span className="prompt-kind">{file.kind}</span>
+                                <span className="prompt-path">{file.path}</span>
+                              </span>
+                            </span>
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="prompt-toolbar">
+                              <span>{file.content.length.toLocaleString()} characters</span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  copyPrompt(`${agent.id}:${file.path}`, file.content)
+                                }
+                              >
+                                {copiedPrompt === `${agent.id}:${file.path}` ? (
+                                  <Check aria-hidden="true" />
+                                ) : (
+                                  <Copy aria-hidden="true" />
+                                )}
+                                {copiedPrompt === `${agent.id}:${file.path}`
+                                  ? "Copied"
+                                  : "Copy prompt"}
+                              </Button>
+                            </div>
+                            <pre className="prompt-content">{file.content}</pre>
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                </Card>
+                  ))}
                 </AccordionContent>
               </AccordionItem>
-            </Accordion>
-          </Card>
-        ))}
-      </div>
+            );
+          })}
+        </Accordion>
+      )}
       <Card className="agent-capability-note">
         <ImageIcon aria-hidden="true" />
         <div>
           <h2>Texture generation</h2>
           <p>
-            Builders can call the Codex imagegen skill through generate_texture.
-            Generated and derived texture images are retained with each model
-            version. Image requests have separate history and usage records.
+            Builders can generate texture images while modelling. Generated
+            textures are kept with each version, with their own history and
+            cost records.
           </p>
         </div>
       </Card>

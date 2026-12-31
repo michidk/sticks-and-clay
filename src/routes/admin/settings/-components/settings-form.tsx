@@ -10,7 +10,7 @@ import type { RuntimeSettings } from "@/lib/contracts";
 import { useEffect, useState, type FormEvent } from "react";
 
 const timeoutFields = [
-  ["agentMs", "Standard AI turn", "Planners, photographers, and judges"],
+  ["agentMs", "Standard AI turn", "Planners, photographers, and reviewers"],
   ["builderMs", "Builder turn", "Complete builder turn and tool calls"],
   ["tanstackMs", "Direct AI request", "Brief and design requests"],
   ["imageMs", "Image generation", "Graphics, visual targets, and textures"],
@@ -136,7 +136,7 @@ export function SettingsForm() {
         <Card className="panel settings-section">
           <div className="settings-section-heading">
             <h2>Generation defaults</h2>
-            <p>Pre-filled values only. Product limits remain 1–20 assets and 0–5 judge rounds.</p>
+            <p>Pre-filled values only. Product limits remain 1–20 assets and 0–5 review rounds.</p>
           </div>
           <div className="settings-grid">
             <Label>Asset count
@@ -146,7 +146,7 @@ export function SettingsForm() {
                   ...settings.generationDefaults, count: Number(event.target.value),
                 }})} />
             </Label>
-            <Label>Judge rounds
+            <Label>Review rounds
               <Input type="number" min="0" max="5" required
                 value={settings.generationDefaults.judgeIterations}
                 onChange={(event) => setSettings({ ...settings, generationDefaults: {
@@ -169,8 +169,8 @@ export function SettingsForm() {
         </Card>
         <Card className="panel settings-section">
           <div className="settings-section-heading">
-            <h2>Board</h2>
-            <p>Hide older accepted assets from the Done column. They remain available in their project collections and history.</p>
+            <h2>Done assets for MCP clients</h2>
+            <p>Hide older accepted assets from the cross-project board that MCP clients read with get_board. They stay in their projects and history.</p>
           </div>
           <div className="settings-grid">
             <Label>

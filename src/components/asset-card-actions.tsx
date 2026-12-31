@@ -48,6 +48,8 @@ export function AssetCardActions({
   onRefresh,
   onError,
   onReturnedToIdea,
+  onDeleted,
+  onPage = false,
 }: {
   projectId: string;
   version: Version;
@@ -74,6 +76,10 @@ export function AssetCardActions({
   /** Report failures to the page; without it the error shows above the actions. */
   onError?: (message: string) => void;
   onReturnedToIdea?: () => void;
+  /** After the whole entry was deleted; defaults to refreshing. */
+  onDeleted?: () => void;
+  /** On the asset's own page: no Open button, and Iterate jumps to the page's change composer. */
+  onPage?: boolean;
 }) {
   const [pending, setPending] = useState("");
   const [localError, setLocalError] = useState("");
@@ -88,6 +94,11 @@ export function AssetCardActions({
   const glb: string | undefined = !isGraphics ? version.artifacts?.glb : undefined;
   const blend: string | undefined = !isGraphics ? version.artifacts?.blend : undefined;
 
+  function focusComposer() {
+    const field = document.getElementById("continuation-prompt");
+    field?.scrollIntoView({ block: "center", behavior: "smooth" });
+    field?.focus({ preventScroll: true });
+  }
   async function send(key: string, path: string, body: unknown, fallback: string) {
     setPending(key);
     setLocalError("");
@@ -124,7 +135,12 @@ export function AssetCardActions({
             <Check size={14} /> {pending === "accept" ? "Accepting…" : "Accept"}
           </Button>
         )}
-        {editable && !working && (stage === "review" || outdated) && (
+        {editable && !working && onPage && (stage === "review" || outdated) && (
+          <Button size="sm" variant="outline" onClick={focusComposer}>
+            {outdated ? "Regenerate" : "Request changes"}
+          </Button>
+        )}
+        {editable && !working && !onPage && (stage === "review" || outdated) && (
           <GraphicVariant
             projectId={projectId}
             kind="iterate"
@@ -153,9 +169,11 @@ export function AssetCardActions({
             {pending === "resume" ? "Resuming…" : "Resume"}
           </Button>
         )}
-        <Button size="sm" variant="outline" asChild>
-          <Link {...link} search={search} aria-label={`Open ${name}`}>Open</Link>
-        </Button>
+        {!onPage && (
+          <Button size="sm" variant="outline" asChild>
+            <Link {...link} search={search} aria-label={`Open ${name}`}>Open</Link>
+          </Button>
+        )}
         {hasMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -235,7 +253,7 @@ export function AssetCardActions({
           versions={versions}
           open={dialog === "delete"}
           onOpenChange={(open) => setDialog(open ? "delete" : null)}
-          onDeleted={onRefresh}
+          onDeleted={onDeleted ?? onRefresh}
         />
       )}
       {canReferences && (

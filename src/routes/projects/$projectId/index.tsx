@@ -22,8 +22,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { assetStage, boardStages, boardStageTitles, latestSourceRun, type BoardStage } from "@/lib/board";
-import { StageStrip, stageHints, stageMeanings } from "./-components/stage-strip";
+import { assetStage, latestSourceRun } from "@/lib/board";
+import { stageMeanings } from "./-components/stage-meanings";
 import { WorkspaceSkeleton } from "@/components/loading";
 import { AssetImage } from "@/components/asset-image";
 import { LightboxProvider } from "@/components/image-lightbox";
@@ -31,49 +31,60 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { StatusBadge } from "@/components/status";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { markdownColorComponents } from "@/components/markdown-color";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { z } from "zod";
-import { Activity as ActivityIcon, Columns3, Download, Plus } from "lucide-react";
+import { Activity as ActivityIcon, Download, Plus } from "lucide-react";
 import { request, json, costSummary, fileUrl, previewUrl } from "../../../lib/client";
 import { assetTypeLabels, type AssetType } from "@/lib/asset-types";
 import { PendingModel } from "./-components/pending-model";
 import { failedBatchFor, pendingCollectionItems } from "./-lib/collection";
 import { History } from "./-components/history";
-import { queueKindLabels } from "@/lib/queue-view";
+import { queueKindLabel } from "@/lib/queue-view";
 
-// The workflow from left to right, plus the activity log.
-const tabs = ["design", "mockups", ...boardStages, "export", "history"] as const;
+// Design the collection, make and decide on its assets, export them, and see what it cost.
+const tabs = ["design", "assets", "export", "activity"] as const;
 export type ProjectTab = (typeof tabs)[number];
-const designViews = ["reference", "materials"] as const;
+const designViews = ["reference", "mockups", "materials"] as const;
 type DesignView = (typeof designViews)[number];
-type Search = { tab?: ProjectTab; view?: DesignView };
-// Earlier tab reworks: Style became Design; Materials became a design view; the asset tabs became stages.
+// Ready is the owner's marker on an idea, not a place of its own: ready ideas list with the others.
+const assetStages = ["idea", "progress", "review", "done"] as const;
+type AssetStage = (typeof assetStages)[number];
+type Search = { tab?: ProjectTab; view?: DesignView; stage?: AssetStage };
+// Earlier layouts: Style, the eight-step workflow strip, the stage tabs and the History tab.
 const legacyTabs: Record<string, Search> = {
   style: { tab: "design" },
+  mockups: { tab: "design", view: "mockups" },
   materials: { tab: "design", view: "materials" },
-  ideas: { tab: "idea" },
-  assets: {},
-  board: {},
-  models: {},
+  ideas: { tab: "assets", stage: "idea" },
+  idea: { tab: "assets", stage: "idea" },
+  ready: { tab: "assets", stage: "idea" },
+  progress: { tab: "assets", stage: "progress" },
+  review: { tab: "assets", stage: "review" },
+  done: { tab: "assets", stage: "done" },
+  board: { tab: "assets" },
+  models: { tab: "assets" },
   collection: { tab: "export" },
+  history: { tab: "activity" },
 };
 export const Route = createFileRoute("/projects/$projectId/")({
   validateSearch: z
     .object({
       tab: z.string().optional().catch(undefined),
-      view: z.enum([...designViews, "mockups"]).optional().catch(undefined),
-      stage: z.enum(boardStages).optional().catch(undefined),
+      view: z.string().optional().catch(undefined),
+      stage: z.string().optional().catch(undefined),
     })
     .transform(({ tab, stage, view }): Search => {
-      // Mockups was briefly a design view before it became a step.
-      const rest: Search = view === "mockups" ? { tab: "mockups" } : { view };
-      if (rest.tab) return rest;
-      const search: Search = tab && legacyTabs[tab]
-        ? { ...rest, ...legacyTabs[tab] }
-        : { ...rest, tab: (tabs as readonly string[]).includes(tab ?? "") ? (tab as ProjectTab) : undefined };
-      return search.tab ? search : { ...search, tab: stage };
+      const legacy = tab ? legacyTabs[tab] : undefined;
+      const search: Search = {
+        tab: legacy?.tab ?? ((tabs as readonly string[]).includes(tab ?? "") ? (tab as ProjectTab) : undefined),
+        view: legacy?.view ?? ((designViews as readonly string[]).includes(view ?? "") ? (view as DesignView) : undefined),
+        stage: legacy?.stage ?? (stage === "ready" ? "idea" : (assetStages as readonly string[]).includes(stage ?? "") ? (stage as AssetStage) : undefined),
+      };
+      if (!search.tab && search.stage) search.tab = "assets";
+      return Object.fromEntries(Object.entries(search).filter(([, value]) => value)) as Search;
     }),
   component: ProjectPage,
 });
@@ -87,6 +98,7 @@ function ProjectPage() {
     [generate, setGenerate] = useState(false),
     [busy, setBusy] = useState(false),
     [previewModelId, setPreviewModelId] = useState<string | null>(null);
+  usePageTitle(data?.project?.name);
   const setTab = (tab: ProjectTab, rest: Omit<Search, "tab"> = {}) =>
     navigate({ search: { tab, ...rest }, resetScroll: false });
   async function load() {
@@ -179,7 +191,7 @@ function ProjectPage() {
   const activeWork = data.activeJobs?.find((job: any) => job.kind !== "model");
   const designUpdating = data.activeJobs?.some((job: any) => ["design", "design-from-model", "design-update"].includes(job.kind)) || false;
   const state = activeWork
-    ? { label: `${queueKindLabels[activeWork.kind] || activeWork.kind} · ${activeWork.status}`, tone: activeWork.status === "queued" ? "queued" : "running" }
+    ? { label: `${queueKindLabel(activeWork.kind, p.assetType)} · ${activeWork.status}`, tone: activeWork.status === "queued" ? "queued" : "running" }
     : projectState(p.status, collection);
   const pending = pendingCollectionItems(data.batches, collectionVersions);
   // Collection renders that failed after the models existed belong on those models' cards.
@@ -194,17 +206,16 @@ function ProjectPage() {
     ["failed", "awaiting_approval"].includes(m.status) ||
     Boolean(renderFailureByRepresentative.get(m.id));
   const ideas = data.ideas || [];
-  const stageCounts: Record<BoardStage, number> = {
-    idea: ideas.filter((idea: any) => !idea.readyAt).length,
-    ready: ideas.filter((idea: any) => idea.readyAt).length,
+  const stageCounts: Record<AssetStage, number> = {
+    idea: ideas.length,
     progress: collectionModels.filter((m: any) => assetStage(m) === "progress").length + pending.length,
     review: collectionModels.filter((m: any) => assetStage(m) === "review").length,
     done: collectionModels.filter((m: any) => assetStage(m) === "done").length,
   };
-  // An approved project opens on the stage that needs the owner next: running work, then reviews, then unstarted ideas.
-  const firstStage = (["progress", "review", "idea", "ready", "done"] as const).find((id) => stageCounts[id]) ?? "idea";
-  const activeTab: ProjectTab = search.tab ?? (ready ? firstStage : "design");
-  const stage = activeTab as BoardStage;
+  // The Assets tab opens on what needs the owner next: decisions, then running work, then unstarted ideas.
+  const firstStage = (["review", "progress", "idea", "done"] as const).find((id) => stageCounts[id]) ?? "idea";
+  const activeTab: ProjectTab = search.tab ?? (ready ? "assets" : "design");
+  const stage: AssetStage = search.stage ?? firstStage;
   const matches = (text: string) =>
     text.toLowerCase().includes(query.toLowerCase().trim());
   const visibleModels = collectionModels.filter(
@@ -223,33 +234,20 @@ function ProjectPage() {
       setBusy(false);
     }
   }
-  // Mockups and materials need an approved version.
-  const designView: DesignView = ready ? search.view ?? "reference" : "reference";
+  const designView: DesignView = search.view === "materials" && isGraphics ? "reference" : search.view ?? "reference";
+  const mockups = data.mockups || [];
   const designViewList: [DesignView, string][] = [
     ["reference", `Reference · v${p.designVersion}`],
-    ...(ready && !isGraphics ? [["materials", "Materials"] as [DesignView, string]] : []),
+    ["mockups", mockups.length ? `Mockups · ${mockups.length}` : "Mockups"],
+    ...(!isGraphics ? [["materials", "Materials"] as [DesignView, string]] : []),
   ];
-  const mockups = data.mockups || [];
-  const steps = [
-    { id: "design", title: "Design", hint: ready ? `v${p.designVersion} approved` : "Awaiting approval" },
-    { id: "mockups", title: "Mockups", count: mockups.length, hint: "Concept images" },
-    ...boardStages.map((id) => {
-      const attention = collectionModels.filter((model: any) => assetStage(model) === id && needsAttention(model)).length +
-        (id === "progress" ? pending.filter((item) => item.batch.status === "failed").length : 0);
-      return {
-        id,
-        title: boardStageTitles[id],
-        count: stageCounts[id],
-        hint: attention ? (attention === 1 ? "1 needs attention" : `${attention} need attention`) : stageHints[id],
-        warn: attention > 0,
-      };
-    }),
-    { id: "export", title: "Export", count: stageCounts.done, hint: "Download a zip" },
-  ] satisfies { id: ProjectTab; title: string; hint: string; count?: number; warn?: boolean }[];
-  const stageEmpty: Record<BoardStage, [string, string]> = {
-    idea: ["No assets yet", `Add a brief for the assets you want, or let AI propose a set from the design.`],
-    ready: ["Nothing marked ready", "Mark an idea ready when its brief is final. Starting works from either stage."],
-    progress: ["Nothing in progress", "Start a ready idea to queue generation."],
+  const attentionIn = (id: AssetStage) =>
+    collectionModels.filter((model: any) => assetStage(model) === id && needsAttention(model)).length +
+    (id === "progress" ? pending.filter((item) => item.batch.status === "failed").length : 0);
+  const stageTitles: Record<AssetStage, string> = { idea: "Ideas", progress: "In progress", review: "Needs review", done: "Done" };
+  const stageEmpty: Record<AssetStage, [string, string]> = {
+    idea: ["No ideas waiting", "Add a brief for each asset you want. Starting one queues paid generation."],
+    progress: ["Nothing in progress", "Start an idea to queue generation."],
     review: ["Nothing to review", "Finished assets wait here for your decision."],
     done: ["Nothing accepted yet", "Accept reviewed assets to mark them done."],
   };
@@ -268,11 +266,11 @@ function ProjectPage() {
               <Link
                 to="/projects/$projectId"
                 params={{ projectId }}
-                search={{ tab: "history" }}
+                search={{ tab: "activity" }}
                 resetScroll={false}
                 aria-label={`Activity: ${rs.length} AI requests, estimated cost ${costSummary(total.cost)}`}
                 title="View activity"
-                aria-current={activeTab === "history" ? "page" : undefined}
+                aria-current={activeTab === "activity" ? "page" : undefined}
               >
                 <ActivityIcon size={13} aria-hidden="true" />
                 {rs.length} {rs.length === 1 ? "request" : "requests"} · {costSummary(total.cost)}
@@ -282,11 +280,11 @@ function ProjectPage() {
           </div>
         </div>
         <div className="page-actions">
-          <Button variant="outline" asChild>
-            <Link to="/board" search={{ projectId }}>
-              <Columns3 size={16} /> Board
-            </Link>
-          </Button>
+          {!p.archivedAt && (
+            <Button onClick={() => setGenerate(true)}>
+              <Plus size={17} /> Add asset
+            </Button>
+          )}
           <ProjectActionsMenu
             className="project-header-menu"
             project={p}
@@ -294,7 +292,7 @@ function ProjectPage() {
             onDeleted={() => navigate({ to: "/projects" })}
           />
           {!ready && activeTab !== "design" && (
-            <Button onClick={() => setTab("design")}>Review design</Button>
+            <Button variant="outline" onClick={() => setTab("design")}>Review design</Button>
           )}
         </div>
       </section>
@@ -327,8 +325,22 @@ function ProjectPage() {
         </Alert>
       )}
       <section className="workspace-tabs">
-        <StageStrip steps={steps} current={activeTab} onSelect={(id) => setTab(id)} />
-        {activeTab === "design" && designViewList.length > 1 && (
+        <Tabs value={activeTab} onValueChange={(value) => setTab(value as ProjectTab)}>
+          <TabsList variant="line" className="tabs project-tabs" aria-label="Project sections">
+            <TabsTrigger value="design">
+              Design <span className="tab-hint">{ready ? `v${p.designVersion}` : "Needs approval"}</span>
+            </TabsTrigger>
+            <TabsTrigger value="assets">
+              Assets {collectionModels.length + ideas.length + pending.length > 0 && <span className="count">{collectionModels.length + ideas.length + pending.length}</span>}
+              {stageCounts.review > 0 && <span className="tab-attention">{stageCounts.review} to review</span>}
+            </TabsTrigger>
+            <TabsTrigger value="export">
+              Export {stageCounts.done > 0 && <span className="count">{stageCounts.done}</span>}
+            </TabsTrigger>
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {activeTab === "design" && (
           <Tabs value={designView} onValueChange={(value) => setTab("design", { view: value as DesignView })}>
             <TabsList variant="line" className="tabs compact" aria-label="Design views">
               {designViewList.map(([id, title]) => (
@@ -345,21 +357,29 @@ function ProjectPage() {
             </div>
           </details>
         )}
-        {activeTab === "design" && designView === "materials" && (
+        {activeTab === "design" && designView === "materials" && ready && (
           <MaterialPanel key={projectId} projectId={projectId} />
         )}
-        {activeTab === "mockups" && !ready && (
+        {activeTab === "design" && designView === "materials" && !ready && (
+          <Empty className="empty">
+            <EmptyHeader>
+              <EmptyTitle>Materials need an approved design</EmptyTitle>
+              <EmptyDescription>Approve the design reference first.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+        {activeTab === "design" && designView === "mockups" && !ready && (
           <Empty className="empty">
             <EmptyHeader>
               <EmptyTitle>Mockups need an approved design</EmptyTitle>
               <EmptyDescription>Approve the design reference first. Mockups are paid concept images generated from it.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button onClick={() => setTab("design")}>Review design</Button>
+              <Button onClick={() => setTab("design", { view: "reference" })}>Review design</Button>
             </EmptyContent>
           </Empty>
         )}
-        {activeTab === "mockups" && ready && (
+        {activeTab === "design" && designView === "mockups" && ready && (
           <LightboxProvider>
             <DesignMockupStep
               assets={data.assets}
@@ -396,10 +416,10 @@ function ProjectPage() {
               revisions={data.revisions}
               updates={data.designUpdates || []}
               updating={designUpdating}
-              onOpenMockups={() => setTab("mockups")}
+              onOpenMockups={() => setTab("design", { view: "mockups" })}
               onSaved={async (approved) => {
                 await load();
-                if (approved) setTab(firstStage);
+                if (approved) setTab("assets");
               }}
             />
           </>
@@ -490,16 +510,30 @@ function ProjectPage() {
                 ))}
           </>
         )}
-        {activeTab === "history" && <History runs={rs} models={data.assetVersions} />}
-        {(boardStages as readonly string[]).includes(activeTab) && (
+        {activeTab === "activity" && <History runs={rs} models={data.assetVersions} />}
+        {activeTab === "assets" && (
           <>
             <div className="stage-head">
-              <div>
-                <h2>{boardStageTitles[stage]}</h2>
-                <p className="muted">{stageMeanings[stage]}</p>
+              <div className="stage-chips" role="group" aria-label="Asset stage">
+                {assetStages.map((id) => {
+                  const attention = attentionIn(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="stage-chip"
+                      aria-pressed={stage === id}
+                      onClick={() => navigate({ search: { tab: "assets", stage: id }, resetScroll: false })}
+                    >
+                      {stageTitles[id]}
+                      {stageCounts[id] > 0 && <span className="count">{stageCounts[id]}</span>}
+                      {attention > 0 && <span className="stage-chip-attention">{attention} need{attention === 1 ? "s" : ""} attention</span>}
+                    </button>
+                  );
+                })}
               </div>
               <div className="stage-actions">
-                {stageCounts[stage] > 0 && !["idea", "ready"].includes(stage) && (
+                {stageCounts[stage] > 0 && stage !== "idea" && (
                   <Input
                     aria-label="Search collection"
                     placeholder="Search assets"
@@ -508,31 +542,27 @@ function ProjectPage() {
                   />
                 )}
                 {stage === "review" && ready && !isGraphics && !p.archivedAt && <ImportModel projectId={projectId} />}
-                {stage === "idea" && (
-                  <Button disabled={Boolean(p.archivedAt)} onClick={() => setGenerate(true)}>
-                    <Plus size={17} /> Add asset
-                  </Button>
-                )}
               </div>
             </div>
+            <p className="muted stage-meaning">{stageMeanings[stage]}</p>
             {!stageCounts[stage] ? (
               <Empty className="empty">
                 <EmptyHeader>
                   <EmptyTitle>{stageEmpty[stage][0]}</EmptyTitle>
                   <EmptyDescription>{stageEmpty[stage][1]}</EmptyDescription>
                 </EmptyHeader>
-                {stage === "idea" && ready && (
+                {stage === "idea" && !p.archivedAt && (
                   <EmptyContent>
-                    <Button variant="outline" onClick={() => setTab("mockups")}>Generate mockups first</Button>
+                    <Button onClick={() => setGenerate(true)}><Plus size={17} /> Add asset</Button>
                   </EmptyContent>
                 )}
               </Empty>
-            ) : ["idea", "ready"].includes(stage) ? (
+            ) : stage === "idea" ? (
               <AssetDrafts
                 assetType={p.assetType}
                 key={projectId + stage}
                 projectId={projectId}
-                ideas={ideas.filter((idea: any) => (stage === "ready") === Boolean(idea.readyAt))}
+                ideas={ideas}
                 designVersion={p.designVersion}
                 isGraphics={isGraphics}
                 ready={ready}
@@ -587,6 +617,7 @@ function ProjectPage() {
                         onResumeBatch={resumeBatch}
                         activeJobs={(data.activeJobs || []).filter((job: any) => job.modelId === m.id && job.kind !== "model")}
                         isGraphics={isGraphics}
+                        assetType={p.assetType}
                         cost={rs
                           .filter((r: any) => modelIds.has(r.modelId))
                           .reduce(
@@ -598,7 +629,7 @@ function ProjectPage() {
                         onPreview={setPreviewModelId}
                         onRefresh={load}
                         onError={setError}
-                        onReturnedToIdea={() => setTab("idea")}
+                        onReturnedToIdea={() => navigate({ search: { tab: "assets", stage: "idea" }, resetScroll: false })}
                       />
                     );
                   })}
@@ -632,7 +663,7 @@ function ProjectPage() {
         onRefresh={load}
         onSaved={async () => {
           await load();
-          setTab("idea");
+          navigate({ search: { tab: "assets", stage: "idea" }, resetScroll: false });
         }}
       />
     </main>

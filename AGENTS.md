@@ -11,7 +11,7 @@ GLBs. A network-restricted MCP server exposes the workshop to external agents.
 - Product overview, setup, and entry points: [README.md](README.md)
 - Services, deployment, persistence, and verification: [development guide](docs/development.md)
 - MCP tools, network restriction, and deployment: [MCP guide](docs/mcp.md)
-- Asset identity, versions, board stages, and terminology: [asset lifecycle](docs/asset-lifecycle.md)
+- Asset identity, versions, asset stages, and terminology: [asset lifecycle](docs/asset-lifecycle.md)
 - Generation passes, reviews, and recovery: [quality pipeline](docs/quality-pipeline.md)
 - AI roles, providers, accounting, and durable execution: [AI architecture](docs/ai-architecture.md)
 - Materials, sprites, imports, and source bundles: [asset workshop](docs/asset-workshop.md)

@@ -71,5 +71,5 @@ test("historical media and feedback stay associated with their own model and ite
   expect(
     resolveBuild({ ...model, id: "another" }, versions, "old").missing,
   ).toBe(true);
-  expect(modelStatus(model)).toBe("Completed with issues");
+  expect(modelStatus(model)).toBe("AI found issues");
 });

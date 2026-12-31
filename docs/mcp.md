@@ -19,7 +19,7 @@ No login step is needed. Start a new agent session, check with `codex mcp get st
 
 No companion skill is required. Server instructions, tool descriptions, the `sticks-and-clay://workflow` resource, and the `create_collection` prompt provide the workflow through MCP itself.
 
-**Admin → MCP** shows the endpoint, one access level (Off, Read only, Read and create, Full access; tools above the level vanish from discovery and cannot be called) and paged tool activity.
+**Settings → MCP server** shows the endpoint, one access level (Off, Read only, Read and create, Full access; tools above the level vanish from discovery and cannot be called) and paged tool activity.
 
 ## Owner setup
 
@@ -34,7 +34,7 @@ MCP_PUBLIC_URL=http://your-workshop.internal:3000/api/mcp
 
 ## Tools and artifacts
 
-All tools are available to every connection; the Admin → MCP level and per-tool switches are the only gate. `read_artifact` returns the format, size, MCP resource URI, `downloadUrl` and `downloadExpiresAt`. Save the file with an ordinary HTTP GET to `downloadUrl`.
+All tools are available to every connection; the Settings → MCP server level and per-tool switches are the only gate. `read_artifact` returns the format, size, MCP resource URI, `downloadUrl` and `downloadExpiresAt`. Save the file with an ordinary HTTP GET to `downloadUrl`.
 
 Download links are HMAC-signed, bound to one artifact, and expire after five minutes. Rotating `MCP_SECRET` or pausing MCP invalidates outstanding links. Treat the URL as a temporary credential. Responses use `private, no-store`, attachment disposition and `Referrer-Policy: no-referrer`. Only application artifact directories are accessible; runtime settings, dotfiles and traversal paths are rejected.
 

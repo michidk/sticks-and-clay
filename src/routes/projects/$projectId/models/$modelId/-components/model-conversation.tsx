@@ -366,7 +366,7 @@ export function ModelConversation({
             </div>
           }
           footer={
-            <>
+            <div className="studio-compose-extras">
               {asset && !archived && (
                 <details className="studio-compose-design">
                   <summary>
@@ -385,7 +385,7 @@ export function ModelConversation({
                 </details>
               )}
               <details className="studio-compose-design">
-                <summary>Use this model in the design</summary>
+                <summary>Use in the design</summary>
                 <div className="conversation-design">
                   <p>
                     AI drafts a new design revision using the model and references.
@@ -455,7 +455,7 @@ export function ModelConversation({
                   )}
                 </div>
               </details>
-            </>
+            </div>
           }
         />
       )}

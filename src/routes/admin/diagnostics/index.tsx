@@ -5,7 +5,7 @@ export const Route = createFileRoute("/admin/diagnostics/")({ component: Diagnos
 
 function DiagnosticsPage() {
   return <div className="admin-page diagnostics-page">
-    <section className="page-heading">
+    <section className="page-header">
       <div>
         <h1>Diagnostics</h1>
         <p className="lede">Live service health, capacity, effective configuration, and recent operational failures.</p>

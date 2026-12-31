@@ -3,8 +3,7 @@ import { RenameButton } from "@/components/rename";
 import { BuildTrace } from "./build-trace";
 import { useState } from "react";
 import { z } from "zod";
-import { useNavigate } from "@tanstack/react-router";
-import { Download, ImageOff, LoaderCircle } from "lucide-react";
+import { Download, ImageOff } from "lucide-react";
 import { AssetImage } from "@/components/asset-image";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LightboxProvider, useLightbox } from "@/components/image-lightbox";
@@ -12,12 +11,10 @@ import { StatusBadge } from "@/components/status";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { costSummary, fileUrl, json, request } from "@/lib/client";
+import { costSummary, fileUrl } from "@/lib/client";
 import { describeError } from "@/lib/error-message";
 import { isFlatRole } from "@/lib/asset-types";
-import { DeleteAsset } from "../../../-components/delete-asset";
-import { ReopenAsIdea } from "../../../-components/reopen-as-idea";
-import { GraphicVariant } from "../../../-components/graphic-variant";
+import { AssetHeaderControls, AssetTimeline } from "./asset-header";
 import { PixelExports } from "./pixel-exports";
 import { PixelEditor } from "./pixel-editor";
 import { CadExports } from "./cad-exports";
@@ -49,11 +46,8 @@ export function GraphicDetail({
 function GraphicDetailContent({ data, projectId, modelId, selectedRunId, reload }: {
   data: Workspace; projectId: string; modelId: string; selectedRunId?: string; reload: () => Promise<unknown>;
 }) {
-  const navigate = useNavigate();
   const openLightbox = useLightbox();
   const [picked, setPicked] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const model: any = data.assetVersions.find((item) => item.id === modelId);
   const back = (
     <Breadcrumbs items={[
@@ -116,18 +110,6 @@ function GraphicDetailContent({ data, projectId, modelId, selectedRunId, reload 
     pixelated, src: fileUrl(build.result.key), title: `${name} · Build ${index + 1}`, caption: reviewOf(build)?.summary,
   }));
 
-  async function act(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-      await reload();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <main className="model-detail-page">
       {back}
@@ -138,7 +120,6 @@ function GraphicDetailContent({ data, projectId, modelId, selectedRunId, reload 
           </div>
           <div className="page-meta">
             {asset?.title && model.name !== name && <span className="muted">{model.name}</span>}
-            <StatusBadge status={model.status} verdict={model.verdict === "limit_reached" ? model.verdict : undefined} />
             {batch && <StatusBadge tone={outdated ? "warning" : "queued"}>Design v{batch.designVersion}{outdated ? " · outdated" : ""}</StatusBadge>}
             {currentKey && <span>{format(currentKey)}</span>}
             <span>{costSummary(cost)} spent</span>
@@ -150,29 +131,16 @@ function GraphicDetailContent({ data, projectId, modelId, selectedRunId, reload 
               <a href={fileUrl(currentKey)} download><Download size={14} /> {format(currentKey)}</a>
             </Button>
           )}
-          {current && !archived && !working && <>
-            {pixelated && <PixelEditor key={current.id} modelId={modelId} projectId={projectId} sourceRunId={current.id} />}
-            <GraphicVariant projectId={projectId} model={model} sourceRunId={current.id} onSaved={reload} />
-          </>}
-          {!archived && (
-            <ReopenAsIdea id={modelId} name={name}
-              onDone={() => navigate({ to: "/projects/$projectId", params: { projectId }, search: { tab: "idea" } })} />
-          )}
-          {!archived && (
-            <DeleteAsset id={modelId} name={name}
-              onDeleted={() => navigate({ to: "/projects/$projectId", params: { projectId } })} />
+          {current && !archived && !working && pixelated && (
+            <PixelEditor key={current.id} modelId={modelId} projectId={projectId} sourceRunId={current.id} />
           )}
         </div>
       </section>
-      {(error || model.error || model.status === "failed") && (
+      <AssetHeaderControls data={data} projectId={projectId} modelId={modelId} onRefresh={reload} />
+      {(model.error || model.status === "failed") && (
         <Alert variant="destructive" className="studio-failure">
           <AlertDescription>
-            {error || (model.error ? describeError(model.error) : "Generation stopped before this version finished.")}
-            {model.status === "failed" && !archived && (
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => void act(() => request(`asset-versions/${modelId}/retry`, json({})))}>
-                {busy && <LoaderCircle className="spin" size={16} />} Resume
-              </Button>
-            )}
+            {model.error ? describeError(model.error) : "Generation stopped before this version finished."}
           </AlertDescription>
         </Alert>
       )}
@@ -273,6 +241,12 @@ function GraphicDetailContent({ data, projectId, modelId, selectedRunId, reload 
         </div>
       </div>
       </div>
+      {model.assetId && (
+        <details className="panel graphic-debug">
+          <summary>Asset history</summary>
+          <div className="mt-4"><AssetTimeline projectId={projectId} assetId={model.assetId} data={data} modelId={modelId} /></div>
+        </details>
+      )}
       <details className="panel graphic-debug">
         <summary>Debug: how the agents made this</summary>
         <div className="mt-4"><BuildTrace modelId={modelId} working={working} /></div>

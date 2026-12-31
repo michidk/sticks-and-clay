@@ -4,7 +4,7 @@ import type { ModelInspection } from "@/components/ui/model-viewer";
 import { MAX_OBJECT_REFERENCES, type ObjectReference } from "@/lib/object-reference";
 import { objectReferenceFromNode } from "./-lib/selection";
 import { ModelChecks } from "./-components/checks";
-import { queueKindLabels } from "@/lib/queue-view";
+import { queueKindLabel } from "@/lib/queue-view";
 import { VersionActions } from "./-components/version-actions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +19,6 @@ import {
   History as HistoryIcon,
   Layers,
   Image,
-  LoaderCircle,
 } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Progress, StatusBadge } from "@/components/status";
@@ -44,11 +43,10 @@ import {
 import { LoadingRegion } from "@/components/loading";
 import { TriangleCount } from "@/components/triangle-count";
 import { LightboxProvider } from "@/components/image-lightbox";
-import { request, json, fileUrl, costSummary } from "@/lib/client";
+import { request, fileUrl, costSummary } from "@/lib/client";
 import { collectionAssetGroups } from "@/lib/project-summary";
 import { History } from "../../-components/history";
-import { DeleteAsset } from "../../-components/delete-asset";
-import { ReopenAsIdea } from "../../-components/reopen-as-idea";
+import { AssetHeaderControls, AssetTimeline } from "./-components/asset-header";
 import { GraphicDetail } from "./-components/graphic-detail";
 import { ModelConversation } from "./-components/model-conversation";
 import { ModelMedia } from "./-components/media";
@@ -78,7 +76,6 @@ function ModelPage() {
   const navigate = Route.useNavigate();
   const [data, setData] = useState<Workspace>();
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [inspection, setInspection] = useState<{
     glb: string | undefined;
     value: ModelInspection;
@@ -235,18 +232,6 @@ function ModelPage() {
     });
   const scrollToWorkbench = (target: "model-preview" | "model-detail-notes") =>
     document.getElementById(target)?.scrollIntoView({ block: "start" });
-  async function resume() {
-    setBusy(true);
-    setError("");
-    try {
-      await request("models/" + modelId + "/retry", json({}));
-      await reload();
-    } catch (error) {
-      setError((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
   const archived = !!data.project.archivedAt;
   const working = !["done", "failed", "cancelled"].includes(model.status);
   // A failed step already shows its error in the story; repeat only an error no step recorded.
@@ -254,13 +239,8 @@ function ModelPage() {
   const notice = (model.error || model.status === "failed") && (
     <Alert variant="destructive" className="studio-failure">
       <AlertDescription>
+        {/* Resume lives with the other decisions in the page header. */}
         {model.error && !stepShowsError ? describeError(model.error) : "Generation stopped before this version finished."}
-        {model.status === "failed" && !archived && (
-          <Button variant="outline" size="sm" onClick={resume} disabled={busy}>
-            {busy && <LoaderCircle className="spin" size={16} />}
-            {busy ? "Resuming…" : "Resume"}
-          </Button>
-        )}
       </AlertDescription>
     </Alert>
   );
@@ -280,7 +260,7 @@ function ModelPage() {
                 ]}
               />
               <nav
-                aria-label="Models in collection"
+                aria-label="Assets in this project"
                 className="model-detail-pagination"
               >
                 {neighbour(-1) ? (
@@ -291,7 +271,7 @@ function ModelPage() {
                       modelId: neighbour(-1)!.id,
                     }}
                     search={{ view: "3d", section: "review" }}
-                    aria-label="Previous model"
+                    aria-label="Previous asset"
                   >
                     <ArrowLeft size={16} />
                   </Link>
@@ -301,7 +281,7 @@ function ModelPage() {
                   </span>
                 )}
                 <span>
-                  {position + 1} of {groups.length}
+                  Asset {position + 1} of {groups.length}
                 </span>
                 {neighbour(1) ? (
                   <Link
@@ -311,7 +291,7 @@ function ModelPage() {
                       modelId: neighbour(1)!.id,
                     }}
                     search={{ view: "3d", section: "review" }}
-                    aria-label="Next model"
+                    aria-label="Next asset"
                   >
                     <ArrowRight size={16} />
                   </Link>
@@ -325,26 +305,12 @@ function ModelPage() {
             <div className="studio-title-row">
               <h1>{name}</h1>
               {asset && <RenameButton kind="asset" name={name} endpoint={`projects/${projectId}/assets/${asset.id}`} onSaved={reload} />}
-              {!archived && (
-                <div className="studio-title-actions">
-                  <ReopenAsIdea
-                    id={model.id}
-                    name={name}
-                    onDone={() => navigate({ to: "/projects/$projectId", params: { projectId }, search: { tab: "idea" } })}
-                  />
-                  <DeleteAsset
-                    id={model.id}
-                    name={name}
-                    onDeleted={() => navigate({ to: "/projects/$projectId", params: { projectId } })}
-                  />
-                </div>
-              )}
             </div>
+            <AssetHeaderControls data={data} projectId={projectId} modelId={modelId} onRefresh={reload} />
             <div className="model-detail-meta">
-              <StatusBadge status={model.status} verdict={model.verdict} />
               {data.activeJobs?.filter((job) => job.modelId === model.id && job.kind !== "model").map((job) => (
                 <StatusBadge key={job.id} status={job.status}>
-                  {queueKindLabels[job.kind] || job.kind} · {job.status}
+                  {queueKindLabel(job.kind, data.project.assetType)} · {job.status}
                 </StatusBadge>
               ))}
               {model.name !== name && (
@@ -654,7 +620,10 @@ function ModelPage() {
                       <BuildTrace modelId={modelId} working={working} />
                     )}
                     {search.section === "activity" && (
-                      <History runs={runs} models={[model]} />
+                      <>
+                        <History runs={runs} models={[model]} />
+                        {model.assetId && <AssetTimeline projectId={projectId} assetId={model.assetId} data={data} modelId={modelId} />}
+                      </>
                     )}
                     {search.section === "versions" &&
                       (versions.length ? (
@@ -744,3 +713,4 @@ function ModelPage() {
     </LightboxProvider>
   );
 }
+

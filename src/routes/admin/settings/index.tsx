@@ -8,9 +8,9 @@ export const Route = createFileRoute("/admin/settings/")({
 function SettingsPage() {
   return (
     <div className="admin-page">
-      <section className="page-heading">
+      <section className="page-header">
         <div>
-          <h1>Settings</h1>
+          <h1>General settings</h1>
           <p className="lede">
             Timeouts and defaults for new generation work.
           </p>

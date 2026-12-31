@@ -9,7 +9,7 @@ Use the [README](../README.md#-quick-start) for installation. This application r
 | `src/routes/` | File routes and route-specific components |
 | `src/components/` | Shared interface controls and model/material viewers |
 | `src/lib/api.server.ts` | Project, design, generation, and asset HTTP operations |
-| `src/lib/admin.server.ts` | Queue, role settings, runtime settings, and diagnostics |
+| `src/lib/admin.server.ts` | Queue, cross-project cost estimates (`/api/usage`), role settings, runtime settings, and diagnostics |
 | `src/lib/workshop.server.ts`, `src/lib/materials.server.ts` | Imports, source bundles, material generation, and assignment |
 | `src/modules/mcp/` | MCP tools, resources, and artifact access |
 | `src/modules/ai/` | Typed role execution, providers, usage, and pricing |

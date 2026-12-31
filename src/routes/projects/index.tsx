@@ -38,7 +38,10 @@ import { projectState } from "@/lib/project-summary";
 import { assetTypeHints, assetTypeLabels, assetTypes, type AssetType } from "@/lib/asset-types";
 import { request, costSummary, fileUrl } from "../../lib/client";
 import { Progress, StatusBadge } from "../../components/status";
-export const Route = createFileRoute("/projects/")({ component: ProjectsPage });
+export const Route = createFileRoute("/projects/")({
+  head: () => ({ meta: [{ title: "Projects · Sticks & Clay" }] }),
+  component: ProjectsPage,
+});
 function ProjectsPage() {
   const uploader = useImageUpload();
   const [query, setQuery] = useState("");

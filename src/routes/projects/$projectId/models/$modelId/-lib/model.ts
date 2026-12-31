@@ -55,6 +55,8 @@ export type Model = {
   objectReferences?: ObjectReference[] | null;
   changeImages?: string[] | null;
   branchKind?: "iterate" | "fork" | null;
+  createdAt?: string;
+  acceptedAt?: string | null;
   status: string;
   phase: string;
   progress: number;
@@ -91,9 +93,9 @@ export type Workspace = {
     status: string;
     references: string[];
   };
-  assets?: { id: string; title?: string | null; references: string[]; referenceNotes: Record<string, string> }[];
+  assets?: { id: string; title?: string | null; references: string[]; referenceNotes: Record<string, string>; input?: import("@/lib/api-inputs").GenerationInput; readyAt?: string | null }[];
   assetVersions: Model[];
-  batches: { id: string; judgeIterations: number }[];
+  batches: { id: string; judgeIterations: number; designVersion?: number }[];
   versions: Build[];
   activeJobs?: { id: string; kind: string; status: string; modelId?: string }[];
   designUpdates?: {
@@ -141,8 +143,8 @@ export function resolveBuild(
 }
 export function modelStatus(model: Model) {
   if (model.status === "failed") return "Failed";
-  if (model.verdict === "limit_reached") return "Completed with issues";
-  if (model.verdict === "approved") return "Approved";
+  if (model.verdict === "limit_reached") return "AI found issues";
+  if (model.verdict === "approved") return "AI passed";
   if (model.status === "done") return "Complete";
   return model.status.replaceAll("_", " ");
 }

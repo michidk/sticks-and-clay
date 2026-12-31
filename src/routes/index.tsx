@@ -2,10 +2,10 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { DEMO_MODE } from "@/lib/build-mode";
 import { LandingPage } from "./-components/landing-page";
 
-// The public landing page exists only in the demo edition; a workshop opens on its projects.
+// The public landing page exists only in the demo edition; a workshop opens on what needs the owner.
 export const Route = createFileRoute("/")({
   beforeLoad: () => {
-    if (!DEMO_MODE) throw redirect({ to: "/projects" });
+    if (!DEMO_MODE) throw redirect({ to: "/inbox" });
   },
   head: () => ({
     meta: [

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/client";
 import { jobs, assetVersions, batches, projects, runs } from "../db/schema";
@@ -150,6 +150,30 @@ export async function adminAction(request: Request, path: string[]) {
       return reply(await loadMcpAuditPage(Number(new URL(request.url).searchParams.get("page")) || 0));
     if (request.method === "GET") return reply(await loadMcpAdminState(request));
     if (request.method === "PUT" && path[1] === "policy") return reply(await saveMcpPolicy(await request.json()));
+  }
+  if (path[0] === "usage" && request.method === "GET") {
+    // "Today" and "7 days" follow the database server's clock and time zone.
+    const since = (interval: string) => sql.raw(`date_trunc('day', now()) - interval '${interval}'`);
+    const window = (from: ReturnType<typeof since>) => ({
+      cost: sql<number>`coalesce(sum(${runs.estimatedCost}) filter (where ${runs.createdAt} >= ${from}), 0)::float8`,
+      requests: sql<number>`(count(*) filter (where ${runs.createdAt} >= ${from}))::int`,
+    });
+    const today = window(since("0 days")), week = window(since("6 days"));
+    const rows = await db
+      .select({
+        projectId: runs.projectId,
+        projectName: projects.name,
+        todayCost: today.cost, todayRequests: today.requests,
+        weekCost: week.cost, weekRequests: week.requests,
+        cost: sql<number>`coalesce(sum(${runs.estimatedCost}), 0)::float8`,
+        requests: sql<number>`count(*)::int`,
+        unpriced: sql<number>`(count(*) filter (where ${runs.estimatedCost} is null))::int`,
+      })
+      .from(runs)
+      .innerJoin(projects, eq(projects.id, runs.projectId))
+      .groupBy(runs.projectId, projects.name)
+      .orderBy(desc(sql`coalesce(sum(${runs.estimatedCost}), 0)`));
+    return reply({ projects: rows });
   }
   if (path[0] === "diagnostics" && request.method === "GET")
     return reply(await diagnosticsSnapshot());

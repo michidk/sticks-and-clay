@@ -1,4 +1,5 @@
 import type { jobs, assetVersions as models, batches, projects, runs } from "../db/schema";
+import type { AssetType } from "./asset-types";
 
 export const queueKindLabels: Record<string, string> = {
   design: "Design reference",
@@ -18,6 +19,35 @@ export const queueKindLabels: Record<string, string> = {
   "material-assignment": "Material assignment",
   presentation: "Saved version render",
 };
+
+/** The "model" job builds whatever the project makes; name it by asset type. */
+export const assetBuildLabels: Record<AssetType, string> = {
+  model: "Model build",
+  graphic: "Graphic build",
+  svg: "SVG build",
+  pixel: "Pixel art build",
+  cad: "CAD build",
+};
+
+export function queueKindLabel(kind: string, assetType?: AssetType) {
+  if (kind === "model" && assetType) return assetBuildLabels[assetType];
+  return queueKindLabels[kind] || roleLabel(kind);
+}
+
+/** Endpoint that resumes or retries a failed job, mirroring the server's resume rules. */
+function resumePath(
+  job: typeof jobs.$inferSelect,
+  model?: { id: string; status: string },
+  project?: { id: string; status: string },
+) {
+  if (job.status !== "failed") return undefined;
+  if (["project-photo", "design-mockups", "presentation", "material", "material-assignment"].includes(job.kind))
+    return `queue/${job.id}/resume`;
+  if (job.kind === "model" && model?.status === "failed") return `models/${model.id}/retry`;
+  if (["plan", "demo"].includes(job.kind)) return `batches/${job.targetId}/resume`;
+  if (job.kind === "design" && project?.status === "failed") return `projects/${project.id}/retry-design`;
+  return undefined;
+}
 
 const roleLabels: Record<string, string> = {
   "visual-target": "Visual target",
@@ -43,6 +73,7 @@ const roleLabels: Record<string, string> = {
   "material-builder": "Material build",
   "material-judge": "Material review",
   "material-planner": "Material plan",
+  "design-mockup": "Design mockup",
 };
 /** Readable label for an AI role or queue kind. */
 export function roleLabel(role: string) {
@@ -55,12 +86,12 @@ export function queueJobView(
   job: typeof jobs.$inferSelect,
   assets: Pick<
     typeof models.$inferSelect,
-    "id" | "name" | "batchId" | "projectId" | "phase" | "progress"
+    "id" | "name" | "batchId" | "projectId" | "phase" | "progress" | "status"
   >[],
   collections: Pick<typeof batches.$inferSelect, "id" | "projectId">[],
   workspaces: Pick<
     typeof projects.$inferSelect,
-    "id" | "name" | "phase" | "progress"
+    "id" | "name" | "phase" | "progress" | "status" | "assetType"
   >[],
 ) {
   const model = assets.find(
@@ -75,7 +106,7 @@ export function queueJobView(
     (project) =>
       project.id === (model?.projectId || batch?.projectId || job.targetId),
   );
-  const label = queueKindLabels[job.kind] || job.kind;
+  const label = queueKindLabel(job.kind, project?.assetType);
   return {
     id: job.id,
     kind: job.kind,
@@ -84,7 +115,9 @@ export function queueJobView(
     startedAt: job.startedAt,
     finishedAt: job.finishedAt,
     error: job.error,
-    name: model ? `${label} · ${model.name}` : label,
+    name: model?.name || label,
+    label,
+    resumePath: resumePath(job, model, project),
     projectId: project?.id,
     modelId: model?.id,
     projectName: project?.name,
@@ -130,7 +163,8 @@ export function immediateRunView(
     startedAt: run.createdAt,
     finishedAt: run.finishedAt,
     error: run.error,
-    name: queueKindLabels[run.role] || run.role,
+    name: queueKindLabel(run.role),
+    label: queueKindLabel(run.role),
     projectId: run.projectId,
     modelId: run.modelId || undefined,
     projectName: project?.name,

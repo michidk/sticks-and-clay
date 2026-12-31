@@ -2,7 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress, StatusBadge } from "@/components/status";
 import { Link } from "@tanstack/react-router";
-import { queueKindLabels } from "@/lib/queue-view";
+import { queueKindLabel } from "@/lib/queue-view";
+import { describeError } from "@/lib/error-message";
 import {
   Box,
   Camera,
@@ -22,6 +23,10 @@ export type QueueJob = {
   finishedAt?: string | null;
   error?: string | null;
   name: string;
+  /** Readable job type, e.g. "Pixel art build". */
+  label?: string;
+  /** Endpoint that resumes this failed job, when it can be resumed. */
+  resumePath?: string;
   projectId?: string;
   modelId?: string;
   projectName?: string;
@@ -60,7 +65,7 @@ export function QueueJobCard({
   busy: boolean;
   onAction: (path: string) => void;
 }) {
-  const label = queueKindLabels[job.kind] || job.kind;
+  const label = job.label || queueKindLabel(job.kind);
   const Icon = kindIcons[job.kind] || Box;
   const time = jobTime(job);
   const canCancel = job.canCancel !== false && ["queued", "running", "cancelling", "waiting"].includes(job.status);
@@ -78,8 +83,12 @@ export function QueueJobCard({
           <div>
             <h3>{job.name}</h3>
             <div className="queue-job-meta">
-              <span>{label}</span>
-              <span aria-hidden="true">·</span>
+              {label !== job.name && (
+                <>
+                  <span>{label}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <time dateTime={time.value}>
                 {time.label} {new Date(time.value).toLocaleString()}
               </time>
@@ -115,9 +124,9 @@ export function QueueJobCard({
             <p>
               {job.canCancel === false
                 ? "Drafting failed. Return to the form to try again."
-                : /timeout|timed out/i.test(job.error || "")
-                ? "This job exceeded its time limit. Inspect its saved progress before resuming."
-                : "This job stopped before finishing. Inspect its saved progress and error details to choose the next step."}
+                : job.error
+                  ? describeError(job.error.split("\n")[0])
+                  : "This job stopped before finishing."}
             </p>
             {job.projectId &&
               (job.modelId ? (
@@ -127,7 +136,7 @@ export function QueueJobCard({
                     params={{ projectId: job.projectId, modelId: job.modelId }}
                     search={{ view: "3d", section: "activity" }}
                   >
-                    Open model
+                    Open {job.name}
                   </Link>
                 </Button>
               ) : (
@@ -136,7 +145,7 @@ export function QueueJobCard({
                     to="/projects/$projectId"
                     params={{ projectId: job.projectId }}
                   >
-                    Open project
+                    Open {job.projectName || "project"}
                   </Link>
                 </Button>
               ))}
@@ -144,23 +153,20 @@ export function QueueJobCard({
         )}
         {job.error && (
           <details className="queue-job-error">
-            <summary>Error details</summary>
+            <summary>Technical details</summary>
             <p>{job.error}</p>
           </details>
         )}
       </div>
 
-      {(canCancel ||
-        (["project-photo", "presentation", "material", "design-mockups"].includes(job.kind) &&
-          job.status === "failed")) && (
+      {(canCancel || job.resumePath) && (
         <div className="queue-job-actions">
-          {["project-photo", "presentation", "material", "design-mockups"].includes(job.kind) &&
-          job.status === "failed" ? (
+          {job.resumePath ? (
             <Button
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => onAction("queue/" + job.id + "/resume")}
+              onClick={() => onAction(job.resumePath!)}
             >
               <RotateCcw aria-hidden="true" />
               Resume

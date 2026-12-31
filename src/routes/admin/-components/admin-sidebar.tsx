@@ -1,24 +1,18 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Bot, KeyRound, ListTodo, Settings } from "lucide-react";
+import { Activity, Bot, KeyRound, Settings } from "lucide-react";
 
 const sections = [
   {
-    to: "/admin/queue",
-    label: "Queue",
-    description: "Generation jobs",
-    icon: ListTodo,
+    to: "/admin/settings",
+    label: "General",
+    description: "Timeouts and defaults",
+    icon: Settings,
   },
   {
     to: "/admin/agents",
     label: "Agents",
-    description: "AI roles and prompts",
+    description: "AI models and prompts",
     icon: Bot,
-  },
-  {
-    to: "/admin/diagnostics",
-    label: "Diagnostics",
-    description: "Service health",
-    icon: Activity,
   },
   {
     to: "/admin/mcp",
@@ -27,10 +21,10 @@ const sections = [
     icon: KeyRound,
   },
   {
-    to: "/admin/settings",
-    label: "Settings",
-    description: "Runtime defaults",
-    icon: Settings,
+    to: "/admin/diagnostics",
+    label: "Diagnostics",
+    description: "Service health",
+    icon: Activity,
   },
 ] as const;
 
@@ -40,9 +34,9 @@ export function AdminSidebar() {
   return (
     <aside className="admin-sidebar">
       <div className="admin-sidebar-heading">
-        <h2>Admin</h2>
+        <h2>Settings</h2>
       </div>
-      <nav className="admin-subnav" aria-label="Administration navigation">
+      <nav className="admin-subnav" aria-label="Settings navigation">
         {sections.map(({ to, label, description, icon: Icon }) => {
           const active = pathname === to || pathname.startsWith(to + "/");
 

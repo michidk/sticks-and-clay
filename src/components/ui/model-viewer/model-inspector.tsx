@@ -66,7 +66,7 @@ export function ModelInspector({
         data-slot="model-inspector"
         data-position={position}
         className={cn(
-          "viewer-inspector flex flex-col overflow-x-hidden overflow-y-auto rounded-(--radius) border bg-popover text-[11px] text-popover-foreground shadow-md [scrollbar-width:thin] [&>*:not(ul)]:shrink-0",
+          "viewer-inspector flex flex-col overflow-x-hidden overflow-y-auto rounded-(--radius) border bg-popover text-xs text-popover-foreground shadow-md [scrollbar-width:thin] [&>*:not(ul)]:shrink-0",
           className,
         )}
         aria-labelledby={heading}
@@ -77,7 +77,7 @@ export function ModelInspector({
             <Box size={18} />
           </span>
           <div>
-            <span className="inspector-eyebrow text-[9px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <span className="inspector-eyebrow text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
               Scene overview
             </span>
             <h3 id={heading} className="mt-0.5 text-sm font-[650] tracking-[-0.02em]">
@@ -110,7 +110,7 @@ export function ModelInspector({
               <strong className="text-lg font-[650] tracking-[-0.04em] tabular-nums">
                 {value.toLocaleString()}
               </strong>
-              <span className="text-[9px] text-muted-foreground">{label}</span>
+              <span className="text-xs text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
@@ -118,9 +118,9 @@ export function ModelInspector({
           className="inspector-dimensions mx-3.5 mb-3.5 @max-[680px]/viewer:mx-3 @max-[680px]/viewer:mb-[9px]"
           aria-label="Dimensions"
         >
-          <div className="inspector-section-label flex justify-between text-[10px] font-[650]">
+          <div className="inspector-section-label flex justify-between text-xs font-[650]">
             Dimensions{" "}
-            <span className="text-[9px] font-normal text-muted-foreground">model units</span>
+            <span className="text-xs font-normal text-muted-foreground">model units</span>
           </div>
           <div className="inspector-axis-values mt-[7px] grid grid-cols-3 gap-1.5">
             {inspection.dimensions.map((value, index) => (
@@ -130,11 +130,11 @@ export function ModelInspector({
               >
                 <span
                   data-axis={index}
-                  className="text-[9px] font-[750] data-[axis=0]:text-[#b85b63] data-[axis=1]:text-[#58855c] data-[axis=2]:text-[#527da9]"
+                  className="text-xs font-[750] data-[axis=0]:text-[#b85b63] data-[axis=1]:text-[#58855c] data-[axis=2]:text-[#527da9]"
                 >
                   {["X", "Y", "Z"][index]}
                 </span>
-                <strong className="font-mono text-[10px] font-medium wrap-anywhere">
+                <strong className="font-mono text-xs font-medium wrap-anywhere">
                   {Number(value.toPrecision(4))}
                 </strong>
               </div>
@@ -142,17 +142,17 @@ export function ModelInspector({
           </div>
         </section>
         <div className="inspector-hierarchy-heading flex justify-between border-t px-4 pt-3 pb-2 @max-[680px]/viewer:px-3 @max-[680px]/viewer:pt-2 @max-[680px]/viewer:pb-1.5">
-          <span className="inspector-section-label flex justify-between text-[10px] font-[650]">
+          <span className="inspector-section-label flex justify-between text-xs font-[650]">
             Hierarchy
           </span>
-          <span className="text-[9px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {inspection.nodes.filter((node) => node.mesh).length} meshes
           </span>
         </div>
         <label className="inspector-search mx-3.5 mb-2 flex items-center gap-2 rounded-[7px] border px-[9px] py-1.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
           <Search size={14} />
           <input
-            className="min-w-0 w-full bg-transparent text-[11px] text-foreground outline-none"
+            className="min-w-0 w-full bg-transparent text-xs text-foreground outline-none"
             aria-label="Search hierarchy"
             placeholder="Find an object…"
             value={query}
@@ -235,10 +235,10 @@ export function ModelInspector({
         <footer className="inspector-selection m-0 flex items-center gap-[9px] border-t bg-secondary/30 px-3.5 py-[11px] @max-[680px]/viewer:px-3 @max-[680px]/viewer:py-2">
           <Crosshair size={15} />
           <div className="grid min-w-0 flex-1 gap-0.5">
-            <span className="text-[9px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {selected ? "Selected object" : "Nothing selected"}
             </span>
-            <strong className="truncate text-[10px] font-[550]">
+            <strong className="truncate text-xs font-[550]">
               {selected?.name ?? "Choose a mesh to inspect"}
             </strong>
           </div>
