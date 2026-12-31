@@ -9,7 +9,8 @@ const project = { id: "p1", name: "Pixels", phase: "", progress: 0, status: "rea
 test("names builds by asset type without repeating the asset name", () => {
   const view = queueJobView(job("model"), [asset], [], [project]);
   expect(view.label).toBe("Pixel art build");
-  expect(view.name).toBe("Sprite");
+  expect(view.assetName).toBe("Sprite");
+  expect(view.name).toBe("Pixel art build · Sprite");
 });
 
 test("offers the matching resume endpoint for each failed job kind", () => {

@@ -23,6 +23,8 @@ export type QueueJob = {
   finishedAt?: string | null;
   error?: string | null;
   name: string;
+  /** The asset this job works on, when it has one. */
+  assetName?: string;
   /** Readable job type, e.g. "Pixel art build". */
   label?: string;
   /** Endpoint that resumes this failed job, when it can be resumed. */
@@ -66,6 +68,7 @@ export function QueueJobCard({
   onAction: (path: string) => void;
 }) {
   const label = job.label || queueKindLabel(job.kind);
+  const title = job.assetName || label;
   const Icon = kindIcons[job.kind] || Box;
   const time = jobTime(job);
   const canCancel = job.canCancel !== false && ["queued", "running", "cancelling", "waiting"].includes(job.status);
@@ -81,9 +84,9 @@ export function QueueJobCard({
       <div className="queue-job-content">
         <div className="queue-job-heading">
           <div>
-            <h3>{job.name}</h3>
+            <h3>{title}</h3>
             <div className="queue-job-meta">
-              {label !== job.name && (
+              {label !== title && (
                 <>
                   <span>{label}</span>
                   <span aria-hidden="true">·</span>
@@ -136,7 +139,7 @@ export function QueueJobCard({
                     params={{ projectId: job.projectId, modelId: job.modelId }}
                     search={{ view: "3d", section: "activity" }}
                   >
-                    Open {job.name}
+                    Open {title}
                   </Link>
                 </Button>
               ) : (

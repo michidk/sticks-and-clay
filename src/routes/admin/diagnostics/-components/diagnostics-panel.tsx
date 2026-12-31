@@ -23,7 +23,7 @@ type Diagnostics = {
   effectiveSettings: RuntimeSettings;
   restartRequired: string[];
 };
-type FailedJob = { id: string; kind: string; status: string; name: string; label?: string; finishedAt?: string | null; projectId?: string; modelId?: string; projectName?: string };
+type FailedJob = { id: string; kind: string; status: string; name: string; label?: string; assetName?: string; finishedAt?: string | null; projectId?: string; modelId?: string; projectName?: string };
 const bytes = (value: number | null) => value === null ? "Unavailable" : `${(value / 1024 / 1024 / 1024).toFixed(1)} GB`;
 
 export function DiagnosticsPanel() {
@@ -64,7 +64,7 @@ export function DiagnosticsPanel() {
         <Card className="panel diagnostics-detail-card">
           <h2>Recent failed jobs</h2>
           {failed ? (failed.length ? <ul>{failed.map((job) => {
-            const text = job.modelId ? job.name : job.projectName || job.name;
+            const text = job.modelId ? job.assetName || job.name : job.projectName || job.name;
             const detail = [job.label !== text && job.label, job.modelId && job.projectName].filter(Boolean).join(" · ");
             return <li key={job.id}>
             <strong>
